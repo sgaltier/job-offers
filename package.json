@@ -1,0 +1,16 @@
+{
+  "name": "cern-job-description",
+  "version": "1.0.0",
+  "description": "Generate a Markdown file from a CERN job offer page",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "cern-job": "cern-job.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "cheerio": "^1.2.0"
+  }
+}
