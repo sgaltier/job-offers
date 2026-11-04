@@ -37,11 +37,11 @@ function inlineMarkdown($, nodes) {
       } else if (!trimmed) {
         out += inner;
       } else if (node.name === 'strong' || node.name === 'b') {
-        out += inner.replace(trimmed, `**${trimmed}**`);
+        out += inner.replace(trimmed, () => `**${trimmed}**`);
       } else if (node.name === 'em' || node.name === 'i') {
-        out += inner.replace(trimmed, `*${trimmed}*`);
+        out += inner.replace(trimmed, () => `*${trimmed}*`);
       } else if (node.name === 'a' && $(node).attr('href')) {
-        out += inner.replace(trimmed, `[${trimmed}](${$(node).attr('href')})`);
+        out += inner.replace(trimmed, () => `[${trimmed}](${$(node).attr('href')})`);
       } else {
         out += inner;
       }
@@ -113,6 +113,21 @@ function conditionItems($) {
   return [...headline, ...table];
 }
 
+function summaryItems($) {
+  const header = $('.job-offer__header-infos');
+  const fields = [
+    ['Reference', normalizeSpace(header.find('.ref').text())],
+    ['Location', normalizeSpace(header.find('.location').text())],
+    ['Application deadline', normalizeSpace(header.find('.before').text()).replace(/^Before\s+/, '')],
+    ['Apply', header.find('a.apply').attr('href')],
+  ];
+  return fields.flatMap(([label, value]) => {
+    if (value) return [`${label}: ${value}`];
+    console.error(`Warning: field "${label}" not found on the page.`);
+    return [];
+  });
+}
+
 function jobToMarkdown(html) {
   const $ = cheerio.load(html);
 
@@ -130,6 +145,8 @@ function jobToMarkdown(html) {
   ];
 
   const parts = [`# ${title}`];
+  const summary = summaryItems($);
+  if (summary.length) parts.push(bulletList(summary));
   for (const [heading, body, spaced] of sections) {
     if (!body) {
       console.error(`Warning: section "${heading}" not found on the page.`);

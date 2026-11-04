@@ -7,8 +7,11 @@
   "bin": {
     "cern-job": "cern-job.js"
   },
+  "scripts": {
+    "test": "node --test"
+  },
   "engines": {
-    "node": ">=20"
+    "node": ">=20.18.1"
   },
   "dependencies": {
     "cheerio": "^1.2.0"
