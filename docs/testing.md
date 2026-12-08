@@ -32,9 +32,10 @@ node --test --test-name-pattern="refuses to overwrite"
 | `Known sites` | Chaque site connu a au moins une page capturée, dont l'adresse est reconnue par son profil |
 | `Markdown generated from real job pages` | Le fichier généré est identique au fichier attendu, sans aucun avertissement |
 | `Rich text conversion` | Gras, italique, liens, entités HTML, espaces, listes, texte de `.content-more`, caractères `$&` |
+| `State of Geneva layout` | Tableau des informations clés avec barre verticale échappée, séparateurs, sous-titres, phrase en gras gardée comme texte, lignes et paragraphes, liens et gras réduits au texte, espaces de largeur nulle, lieu absent signalé |
 | `Missing page parts` | Éléments omis, un avertissement pour chacun, fichier quand même écrit |
 | `Output file` | Nom par défaut, refus d'écraser, `--force` |
-| `Unsupported job offers` | Site inconnu, hôte ressemblant, page d'un site connu qui n'est pas une offre : code 3, offres connues listées, aucun téléchargement, aucun fichier |
+| `Unsupported job offers` | Site inconnu, hôte ressemblant, liste des offres d'un site connu, `ge.ch` sans `www.` : code 3, offres connues listées, aucun téléchargement, aucun fichier |
 | `Failures` | Arguments incorrects (code 2), erreur HTTP et page qui n'est pas une offre (code 1, aucun fichier créé) |
 | `Help` | Aide affichée avec les offres connues, code 0 |
 
@@ -44,9 +45,9 @@ Le dossier [`test/fixtures/`](../test/fixtures/) contient un sous-dossier par si
 
 La liste `REAL_PAGES` du fichier de test associe chaque fixture à son site et à l'adresse à laquelle elle est servie.
 
-Le contenu des fixtures de chaque site est décrit dans sa page de profil, par exemple [Profil CERN](sites/cern.md#fixtures).
+Le contenu des fixtures de chaque site est décrit dans sa page de profil : [CERN](sites/cern.md#fixtures), [État de Genève](sites/ge.md#fixtures).
 
-Les autres cas, comme les pages incomplètes, utilisent de petites pages HTML écrites directement dans le fichier de test, avec des adresses du CERN.
+Les autres cas, comme les pages incomplètes, utilisent de petites pages HTML écrites directement dans le fichier de test, avec des adresses de sites connus.
 
 ## Ajouter une page réelle
 
@@ -59,7 +60,7 @@ Remplacez `<site>`, `<nom>` et `<url>` :
    node job-offer.js <url> -o test/fixtures/<site>/<nom>.md
    ```
 
-2. Relisez `test/fixtures/<site>/<nom>.md` en le comparant à la page. Ce fichier vient du programme lui-même : s'il contient une erreur, le test la validera.
+2. Relisez `test/fixtures/<site>/<nom>.md` en le comparant à la page. Ce fichier vient du programme lui-même : s'il contient une erreur, le test la validera. Si vous disposez du fichier attendu, rédigé indépendamment de l'outil, utilisez-le à la place.
 3. Ajoutez `['<site>', '<nom>', '<url>']` à la liste `REAL_PAGES` dans `test/job-offer.test.js`.
 4. Décrivez la fixture dans `docs/sites/<site>.md`.
 5. Lancez `npm test`.

@@ -40,7 +40,8 @@ Un profil est un objet exporté par défaut par `sites/<site>.js` :
 | `urlFormat` | Format d'adresse affiché dans l'aide et dans le message d'offre non prise en charge |
 | `hosts` | Noms d'hôte acceptés, comparés exactement (`www.` compris) |
 | `path` | Expression régulière que doit vérifier le chemin de l'adresse, sans les paramètres après `?` |
-| `extract($)` | Reçoit la page chargée par cheerio et renvoie les données de l'offre |
+| `layout` | Facultatif. Présentation du fichier, voir ci-dessous |
+| `extract($, url)` | Reçoit la page chargée par cheerio et l'adresse demandée, et renvoie les données de l'offre |
 
 Une adresse est acceptée si son hôte figure dans `hosts` **et** si son chemin vérifie `path`. Le premier profil de `SITES` qui convient est retenu.
 
@@ -49,6 +50,7 @@ Une adresse est acceptée si son hôte figure dans `hosts` **et** si son chemin 
 ```js
 {
   title: 'Planning Engineer',
+  intro: [],
   summary: [['Reference', 'EP-ATL-PO-2026-200-LD'], ['Location', 'Geneva, Switzerland']],
   sections: [
     { heading: "What you'll do", blocks: ['Paragraphe…', '- élément\n- élément'] },
@@ -58,8 +60,18 @@ Une adresse est acceptée si son hôte figure dans `hosts` **et** si son chemin 
 ```
 
 - `title` : chaîne vide si le titre est introuvable.
+- `intro` : facultatif. Blocs Markdown placés tels quels sous le titre.
 - `summary` : paires `[libellé, valeur]`, dans l'ordre d'affichage. Une valeur vide ou `undefined` est omise avec un avertissement.
 - `sections` : `blocks` pour du texte libre (paragraphes et listes déjà convertis en Markdown), `items` pour une liste. Une section sans contenu est omise avec un avertissement.
+
+Sans `layout`, les informations clés forment une liste à puces et les parties sont séparées par une ligne vide. `layout` accepte deux propriétés :
+
+| Propriété | Effet |
+|---|---|
+| `summaryTable` | `{ heading, columns }` : les informations clés forment un tableau sous le titre `## heading`, avec les en-têtes de colonnes `columns` |
+| `separator` | Ligne insérée entre les informations clés et chaque section, par exemple `'---'` |
+
+Le profil de l'État de Genève utilise les deux.
 
 ## Fonctions partagées
 
@@ -70,14 +82,15 @@ Dans [`lib/markdown.js`](../lib/markdown.js) :
 | `renderOffer` | Vérifie le titre, assemble le fichier et signale les champs et sections manquants |
 | `richTextBlocks` | Convertit du texte libre en paragraphes et en listes, pour `blocks` |
 | `listItems` | Extrait les éléments d'une liste HTML, pour `items` |
-| `inlineMarkdown` | Convertit le gras, l'italique et les liens |
-| `normalizeSpace` | Réduit les espaces |
+| `bulletList` | Met des éléments en liste à puces, pour construire des `blocks` |
+| `inlineMarkdown` | Convertit le gras, l'italique et les liens. Avec `{ plain: true }`, ne garde que le texte |
+| `normalizeSpace` | Réduit les espaces et supprime les espaces de largeur nulle |
 
 ## Choix de conception
 
 - **Liste fermée de sites :** une adresse inconnue est refusée plutôt que traitée au mieux. Un fichier extrait avec de mauvaises règles serait incomplet ou faux sans que rien ne le signale.
 - **Reconnaissance par l'adresse seule :** le profil est choisi avant le téléchargement. Une adresse inconnue ne provoque donc aucun accès au réseau, et l'erreur est immédiate.
-- **Profils écrits en code :** chaque site a ses particularités, comme la section `Conditions` du CERN. Un profil en JavaScript peut les traiter, avec les fonctions partagées pour le reste.
+- **Profils écrits en code :** chaque site a ses particularités, comme la section `Conditions` du CERN ou les blocs imbriqués des pages de l'État de Genève. Un profil en JavaScript peut les traiter, avec les fonctions partagées pour le reste.
 - **Titre manquant bloquant, autres éléments non :** sans titre, la page n'est probablement pas une offre et le programme s'arrête. Pour un autre élément manquant, un fichier partiel accompagné d'un avertissement reste utile.
 - **Aucun enregistrement local :** chaque exécution télécharge la page.
 - **Tests sans code dédié dans le programme :** les tests chargent un module qui redirige les téléchargements vers un serveur local. Le programme reste inchangé et la reconnaissance des adresses est testée avec les vraies adresses. Voir [Tests](testing.md#fonctionnement).

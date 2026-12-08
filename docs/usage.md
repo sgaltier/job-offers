@@ -43,7 +43,7 @@ Le nom de fichier par défaut étant toujours le même, donnez un nom différent
 ```powershell
 $offres = @{
     'planning-engineer' = 'https://careers.cern/jobs/ep-atl-po-2026-200-ld-2/'
-    'software-engineer' = 'https://careers.cern/jobs/software-engineer/'
+    'chef-service-ocsin' = 'https://www.ge.ch/offres-emploi-etat-geneve/liste-offres/2439'
 }
 foreach ($nom in $offres.Keys) {
     node job-offer.js $offres[$nom] -o "$nom.md"

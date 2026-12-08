@@ -11,6 +11,7 @@ Le texte de l'offre est repris tel quel, donc dans la langue de la page.
 | Site | Adresse des offres | Détails |
 |---|---|---|
 | CERN | `https://careers.cern/jobs/<offre>/` | [Profil CERN](docs/sites/cern.md) |
+| État de Genève | `https://www.ge.ch/offres-emploi-etat-geneve/liste-offres/<numéro>` | [Profil État de Genève](docs/sites/ge.md) |
 
 Pour entraîner l'outil sur un autre site, voir [Ajouter un site](docs/new-site.md).
 
@@ -54,11 +55,14 @@ Avec une adresse inconnue, aucun fichier n'est créé :
 Error: Unsupported job offer URL: https://www.example.org/jobs/123
 This tool does not know how to process this type of offer. Known job offers:
   CERN: https://careers.cern/jobs/<offer>/
+  State of Geneva: https://www.ge.ch/offres-emploi-etat-geneve/liste-offres/<number>
 ```
 
 ## Résultat
 
-Le fichier commence par le titre et les informations clés de l'offre, suivis des sections propres au site. Pour une offre du CERN :
+Le fichier commence par le titre et les informations clés de l'offre, suivis des sections propres au site. La présentation peut varier d'un site à l'autre : voir [Format du fichier généré](docs/output-format.md).
+
+Pour une offre du CERN :
 
 ```markdown
 # Planning Engineer
@@ -91,4 +95,4 @@ Les tests fonctionnent hors ligne.
 - [Fonctionnement interne](docs/architecture.md) : organisation du code, profils de site et choix de conception
 - [Ajouter un site](docs/new-site.md) : entraîner l'outil sur un nouveau site d'offres
 - [Tests](docs/testing.md) : contenu de la suite, fixtures et ajout de nouveaux cas
-- Profils de site : [CERN](docs/sites/cern.md)
+- Profils de site : [CERN](docs/sites/cern.md), [État de Genève](docs/sites/ge.md)

@@ -76,7 +76,7 @@ async function main() {
       `Unsupported job offer URL: ${options.url}\nThis tool does not know how to process this type of offer. Known job offers:\n${KNOWN_URLS}`,
     );
   }
-  const markdown = renderOffer(site, site.extract(cheerio.load(await fetchPage(options.url))));
+  const markdown = renderOffer(site, site.extract(cheerio.load(await fetchPage(options.url)), options.url));
   try {
     await writeFile(options.output, markdown, { encoding: 'utf8', flag: options.force ? 'w' : 'wx' });
   } catch (error) {

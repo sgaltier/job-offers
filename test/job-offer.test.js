@@ -18,9 +18,12 @@ const REAL_PAGES = [
   ['cern', 'planning-engineer', 'https://careers.cern/jobs/ep-atl-po-2026-200-ld-2/'],
   ['cern', 'event-reconstruction-physicist', 'https://careers.cern/jobs/event-reconstruction-physicist/'],
   ['cern', 'short-term-internship', 'https://careers.cern/jobs/short-term-internship/'],
+  ['ge', 'chef-service-relation-utilisateurs', 'https://www.ge.ch/offres-emploi-etat-geneve/liste-offres/2439'],
+  ['ge', 'apprenti-agent-exploitation', 'https://www.ge.ch/offres-emploi-etat-geneve/liste-offres/634'],
 ].map(([site, name, url]) => ({ site, name, url, fixture: join(FIXTURES, site, name) }));
 
 const CERN = 'https://careers.cern/jobs';
+const GE = 'https://www.ge.ch/offres-emploi-etat-geneve/liste-offres';
 
 const COMPLETE_HEADER = `
   <h1 class="job-offer__title">Synthetic Job</h1>
@@ -58,6 +61,35 @@ const SYNTHETIC_PAGES = {
     <div class="job-offer__missions"><div class="content"><p>Mission.</p></div></div>
     <div class="job-offer__responsibilities"><ul><li>Responsibility</li></ul></div>`,
   [`${CERN}/not-a-job/`]: '<html><body><h1>Welcome to CERN careers</h1></body></html>',
+  [`${GE}/1`]: `
+    <div id="block-gech-front-page-title"><h1>Synthetic Geneva Job</h1></div>
+    <div id="block-gech-front-content">
+      <p class="text-label-large">Date de publication : 1 janvier 2030</p>
+      <p><span class="text-label-large">Rémunération :</span> <a href="/scale">classe 10 | 11</a></p>
+      <p><span class="text-label-large">Taux d'activité :</span> <span>100%</span></p>
+      <p><span class="text-label-large">Type de contrat :</span> CDD</p>
+      <p><span class="text-label-large">Délai d'inscription :</span> 31.01.2030</p>
+      <p><span class="text-label-large">Entrée en fonction :</span> <span>Dès que possible</span></p>
+      <div class="rich-content">
+        <h2>Votre mission</h2>
+        <div class="text-body-large">
+          <p>A <strong>bold</strong> word and a <a href="https://example.org/x">link</a>.<br></p><p><br></p>
+          <ul><li>&#8203;First
+            &#160;item<br></li><li></li></ul>
+        </div>
+        <h2>Votre profil</h2>
+        <div class="text-body-large"><div><strong>Formation</strong></div><div><ul><li>Master</li></ul>
+          <div>Line one</div><div>Line two<br></div><div><br></div><div>Line three</div></div></div>
+        <h2>Vos avantages</h2>
+        <div class="text-body-large"><p><strong>A sentence in bold.</strong></p></div>
+        <h2>Observations</h2>
+        <div class="text-body-large"><p>Note.</p></div>
+      </div>
+    </div>
+    <aside>
+      <div><div>Auteur</div><div class="text-body-medium"><a href="/dept">Département,</a> <span>Office</span></div></div>
+      <div><div>Mise à jour</div><div class="text-body-medium">2 janvier 2030</div></div>
+    </aside>`,
 };
 
 const requestedUrls = [];
@@ -148,6 +180,52 @@ describe('Rich text conversion', () => {
   });
 });
 
+describe('State of Geneva layout', () => {
+  it('renders the summary table, separators, subheadings and plain text, and warns about the missing location', async () => {
+    const result = await runCli([`${GE}/1`, '-o', 'out.md']);
+    assert.equal(result.code, 0, result.stderr);
+    assert.match(result.stderr, /field "Lieu de travail" not found/);
+    assert.match(result.stderr, /section "Lieu de travail" not found/);
+    assert.equal(
+      await readFile(join(workDir, 'out.md'), 'utf8'),
+      [
+        '# Synthetic Geneva Job',
+        `> **Source :** [ge.ch – Offres d'emploi de l'État de Genève, offre n° 1](${GE}/1)`,
+        [
+          '## En bref',
+          '',
+          '| Élément | Détail |',
+          '|---|---|',
+          '| **Date de publication** | 1 janvier 2030 |',
+          '| **Rémunération** | classe 10 \\| 11 |',
+          "| **Taux d'activité** | 100% |",
+          '| **Type de contrat** | CDD |',
+          "| **Délai d'inscription** | 31.01.2030 |",
+          '| **Entrée en fonction** | Dès que possible |',
+          '| **Auteur** | Département, Office |',
+          '| **Mise à jour** | 2 janvier 2030 |',
+        ].join('\n'),
+        '---',
+        '## Votre mission',
+        'A bold word and a link.',
+        '- First item',
+        '---',
+        '## Votre profil',
+        '### Formation',
+        '- Master',
+        'Line one\nLine two',
+        'Line three',
+        '---',
+        '## Vos avantages',
+        'A sentence in bold.',
+        '---',
+        '## Observations',
+        'Note.\n',
+      ].join('\n\n'),
+    );
+  });
+});
+
 describe('Missing page parts', () => {
   it('omits them, warns about each one and still writes the file', async () => {
     const result = await runCli([`${CERN}/missing-parts/`, '-o', 'out.md']);
@@ -196,6 +274,8 @@ describe('Unsupported job offers', () => {
     ['a look-alike host', 'https://careers.cern.example.org/jobs/software-engineer/'],
     ['the job list of a known site', `${CERN}/`],
     ['another page of a known site', 'https://careers.cern/about/'],
+    ['the State of Geneva job list', GE],
+    ['a State of Geneva offer without "www."', 'https://ge.ch/offres-emploi-etat-geneve/liste-offres/2439'],
   ]) {
     it(`exits with code 3, lists the known offers and fetches nothing for ${label}`, async () => {
       const requestsBefore = requestedUrls.length;
@@ -203,6 +283,7 @@ describe('Unsupported job offers', () => {
       assert.equal(result.code, 3);
       assert.match(result.stderr, /Unsupported job offer URL/);
       assert.match(result.stderr, /CERN: https:\/\/careers\.cern\/jobs\/<offer>\//);
+      assert.match(result.stderr, /State of Geneva: https:\/\/www\.ge\.ch\/offres-emploi-etat-geneve\/liste-offres\/<number>/);
       assert.equal(requestedUrls.length, requestsBefore);
       assert.equal(existsSync(join(workDir, 'out.md')), false);
     });

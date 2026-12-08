@@ -2,7 +2,7 @@
 
 L'outil ne traite que les offres des sites sur lesquels il a été entraîné. Entraîner l'outil sur un nouveau site consiste à lui ajouter un profil : le format d'adresse de ses offres et les règles pour en extraire le contenu.
 
-Le contrat d'un profil est décrit dans [Fonctionnement interne](architecture.md#profil-de-site). Le [profil CERN](../sites/cern.js) sert d'exemple complet.
+Le contrat d'un profil est décrit dans [Fonctionnement interne](architecture.md#profil-de-site). Deux profils servent d'exemples complets : [CERN](../sites/cern.js), qui utilise la présentation par défaut, et [État de Genève](../sites/ge.js), qui modifie la présentation et convertit lui-même un texte libre aux blocs imbriqués.
 
 Dans les étapes ci-dessous, remplacez `<site>` par un identifiant court en minuscules, par exemple `epfl`.
 
@@ -27,6 +27,8 @@ Vérifiez dans le HTML téléchargé, et pas seulement à l'écran, que le conte
 
 Choisissez les intitulés des champs et des sections. Reprendre ceux du site rend le fichier plus facile à comparer avec la page.
 
+Si vous avez un exemple du fichier Markdown à obtenir, ajoutez-le comme fichier attendu à l'étape 6 : le test indique tout écart. Choisissez aussi la présentation (`layout`), voir [Fonctionnement interne](architecture.md#profil-de-site).
+
 ## 4. Écrire le profil
 
 Créez `sites/<site>.js` :
@@ -41,7 +43,7 @@ export default {
   hosts: ['jobs.example.org'],
   path: /^\/offres\/\d+\/?$/,
 
-  extract($) {
+  extract($, url) {
     return {
       title: normalizeSpace($('h1.offer-title').text()),
       summary: [
@@ -61,9 +63,10 @@ Puis ajoutez-le à la liste `SITES` de [`sites/index.js`](../sites/index.js) :
 
 ```js
 import cern from './cern.js';
+import ge from './ge.js';
 import example from './<site>.js';
 
-export const SITES = [cern, example];
+export const SITES = [cern, ge, example];
 ```
 
 Si deux profils peuvent accepter la même adresse, le premier de la liste est retenu : rendez plutôt leurs formats exclusifs.
@@ -76,13 +79,15 @@ Lancez l'outil sur chaque offre réunie à l'étape 1 :
 node job-offer.js <url> -o test.md
 ```
 
-Il ne doit afficher aucun avertissement. Comparez chaque fichier à la page dans le navigateur. Vérifiez aussi qu'une page du site qui n'est pas une offre est refusée avec le code 3.
+Il ne doit afficher aucun avertissement, sauf pour un élément réellement absent de la page. Comparez chaque fichier à la page dans le navigateur. Vérifiez aussi qu'une page du site qui n'est pas une offre est refusée avec le code 3.
 
 ## 6. Ajouter les tests
 
-Ajoutez au moins une offre comme fixture, dans `test/fixtures/<site>/`, en suivant [Ajouter une page réelle](testing.md#ajouter-une-page-réelle). Le test `Known sites` échoue tant qu'un site connu n'a aucune page capturée.
+Ajoutez au moins une offre comme fixture, dans `test/fixtures/<site>/`, en suivant [Ajouter une page réelle](testing.md#ajouter-une-page-réelle). Si l'on vous a fourni le fichier attendu, utilisez-le plutôt que celui généré par l'outil. Le test `Known sites` échoue tant qu'un site connu n'a aucune page capturée.
 
 Ajoutez aussi au test `Unsupported job offers` une page du site qui n'est pas une offre, par exemple sa liste d'offres.
+
+Si le profil a des règles propres au site, couvrez-les avec une petite page écrite dans le fichier de test, sur le modèle de `State of Geneva layout`.
 
 ## 7. Documenter
 
