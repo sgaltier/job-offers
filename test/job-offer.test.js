@@ -7,11 +7,20 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { SITES, findSite } from '../sites/index.js';
 
-const CLI = fileURLToPath(new URL('../cern-job.js', import.meta.url));
+const CLI = fileURLToPath(new URL('../job-offer.js', import.meta.url));
+const LOCAL_FETCH = new URL('./helpers/local-fetch.js', import.meta.url).href;
 const FIXTURES = fileURLToPath(new URL('./fixtures/', import.meta.url));
 
-const REAL_PAGES = ['planning-engineer', 'event-reconstruction-physicist', 'short-term-internship'];
+// Captured pages: test/fixtures/<site>/<name>.html is served at <url>, <name>.md is the expected file.
+const REAL_PAGES = [
+  ['cern', 'planning-engineer', 'https://careers.cern/jobs/ep-atl-po-2026-200-ld-2/'],
+  ['cern', 'event-reconstruction-physicist', 'https://careers.cern/jobs/event-reconstruction-physicist/'],
+  ['cern', 'short-term-internship', 'https://careers.cern/jobs/short-term-internship/'],
+].map(([site, name, url]) => ({ site, name, url, fixture: join(FIXTURES, site, name) }));
+
+const CERN = 'https://careers.cern/jobs';
 
 const COMPLETE_HEADER = `
   <h1 class="job-offer__title">Synthetic Job</h1>
@@ -31,7 +40,7 @@ const COMPLETE_SECTIONS = `
   </div>`;
 
 const SYNTHETIC_PAGES = {
-  '/rich-text/': `${COMPLETE_HEADER}
+  [`${CERN}/rich-text/`]: `${COMPLETE_HEADER}
     <div class="job-offer__missions">
       <h3>What you'll do</h3>
       <div class="content"><br>
@@ -44,37 +53,44 @@ const SYNTHETIC_PAGES = {
       <div class="content content-more"><p>Costs <strong>$&amp; more</strong>.</p></div>
     </div>
     ${COMPLETE_SECTIONS}`,
-  '/missing-parts/': `
+  [`${CERN}/missing-parts/`]: `
     <h1 class="job-offer__title">Partial Job</h1>
     <div class="job-offer__missions"><div class="content"><p>Mission.</p></div></div>
     <div class="job-offer__responsibilities"><ul><li>Responsibility</li></ul></div>`,
-  '/not-a-job/': '<html><body><h1>Welcome to CERN careers</h1></body></html>',
+  [`${CERN}/not-a-job/`]: '<html><body><h1>Welcome to CERN careers</h1></body></html>',
 };
 
+const requestedUrls = [];
+
 const server = createServer((request, response) => {
-  const realPage = REAL_PAGES.find((name) => request.url === `/${name}/`);
-  const body = realPage
-    ? readFileSync(join(FIXTURES, `${realPage}.html`))
-    : SYNTHETIC_PAGES[request.url];
+  const url = request.headers['x-original-url'];
+  requestedUrls.push(url);
+  const realPage = REAL_PAGES.find((page) => page.url === url);
+  const body = realPage ? readFileSync(`${realPage.fixture}.html`) : SYNTHETIC_PAGES[url];
   response.writeHead(body ? 200 : 404, { 'Content-Type': 'text/html; charset=utf-8' });
   response.end(body ?? 'Not found');
 });
 
-let baseUrl;
+let serverUrl;
 let workDir;
 const workDirs = [];
 
 function runCli(args) {
   return new Promise((resolve) => {
-    execFile(process.execPath, [CLI, ...args], { cwd: workDir }, (error, stdout, stderr) => {
-      resolve({ code: error ? error.code : 0, stdout, stderr });
-    });
+    execFile(
+      process.execPath,
+      ['--import', LOCAL_FETCH, CLI, ...args],
+      { cwd: workDir, env: { ...process.env, TEST_SERVER_URL: serverUrl } },
+      (error, stdout, stderr) => {
+        resolve({ code: error ? error.code : 0, stdout, stderr });
+      },
+    );
   });
 }
 
 before(async () => {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  baseUrl = `http://127.0.0.1:${server.address().port}`;
+  serverUrl = `http://127.0.0.1:${server.address().port}/`;
 });
 
 after(async () => {
@@ -83,18 +99,28 @@ after(async () => {
 });
 
 beforeEach(async () => {
-  workDir = await mkdtemp(join(tmpdir(), 'cern-job-test-'));
+  workDir = await mkdtemp(join(tmpdir(), 'job-offer-test-'));
   workDirs.push(workDir);
 });
 
+describe('Known sites', () => {
+  for (const site of SITES) {
+    it(`has at least one captured page for ${site.id}, matched by its profile`, () => {
+      const pages = REAL_PAGES.filter((page) => page.site === site.id);
+      assert.notEqual(pages.length, 0);
+      for (const page of pages) assert.equal(findSite(page.url), site, page.url);
+    });
+  }
+});
+
 describe('Markdown generated from real job pages', () => {
-  for (const name of REAL_PAGES) {
-    it(`matches the expected file for ${name}`, async () => {
-      const result = await runCli([`${baseUrl}/${name}/`, '-o', 'out.md']);
+  for (const { site, name, url, fixture } of REAL_PAGES) {
+    it(`matches the expected file for ${site}/${name}`, async () => {
+      const result = await runCli([url, '-o', 'out.md']);
       assert.equal(result.code, 0, result.stderr);
       assert.equal(result.stderr, '');
       // Tolerates expected files checked out with CRLF line endings.
-      const expected = (await readFile(join(FIXTURES, `${name}.md`), 'utf8')).replace(/\r\n/g, '\n');
+      const expected = (await readFile(`${fixture}.md`, 'utf8')).replace(/\r\n/g, '\n');
       assert.equal(await readFile(join(workDir, 'out.md'), 'utf8'), expected);
     });
   }
@@ -102,7 +128,7 @@ describe('Markdown generated from real job pages', () => {
 
 describe('Rich text conversion', () => {
   it('converts inline formatting, entities, whitespace and lists', async () => {
-    const result = await runCli([`${baseUrl}/rich-text/`, '-o', 'out.md']);
+    const result = await runCli([`${CERN}/rich-text/`, '-o', 'out.md']);
     assert.equal(result.code, 0, result.stderr);
     const markdown = await readFile(join(workDir, 'out.md'), 'utf8');
     const mission = markdown.slice(
@@ -124,7 +150,7 @@ describe('Rich text conversion', () => {
 
 describe('Missing page parts', () => {
   it('omits them, warns about each one and still writes the file', async () => {
-    const result = await runCli([`${baseUrl}/missing-parts/`, '-o', 'out.md']);
+    const result = await runCli([`${CERN}/missing-parts/`, '-o', 'out.md']);
     assert.equal(result.code, 0, result.stderr);
     for (const field of ['Reference', 'Location', 'Application deadline', 'Apply']) {
       assert.match(result.stderr, new RegExp(`field "${field}" not found`));
@@ -141,7 +167,7 @@ describe('Missing page parts', () => {
 
 describe('Output file', () => {
   it('uses "Job description.md" in the current directory by default', async () => {
-    const result = await runCli([`${baseUrl}/rich-text/`]);
+    const result = await runCli([`${CERN}/rich-text/`]);
     assert.equal(result.code, 0, result.stderr);
     assert.match(await readFile(join(workDir, 'Job description.md'), 'utf8'), /^# Synthetic Job\n/);
   });
@@ -149,7 +175,7 @@ describe('Output file', () => {
   it('refuses to overwrite an existing file', async () => {
     const target = join(workDir, 'out.md');
     await writeFile(target, 'keep me');
-    const result = await runCli([`${baseUrl}/rich-text/`, '-o', 'out.md']);
+    const result = await runCli([`${CERN}/rich-text/`, '-o', 'out.md']);
     assert.equal(result.code, 1);
     assert.match(result.stderr, /already exists/);
     assert.equal(await readFile(target, 'utf8'), 'keep me');
@@ -158,33 +184,52 @@ describe('Output file', () => {
   it('overwrites an existing file with --force', async () => {
     const target = join(workDir, 'out.md');
     await writeFile(target, 'replace me');
-    const result = await runCli([`${baseUrl}/rich-text/`, '-o', 'out.md', '--force']);
+    const result = await runCli([`${CERN}/rich-text/`, '-o', 'out.md', '--force']);
     assert.equal(result.code, 0, result.stderr);
     assert.match(await readFile(target, 'utf8'), /^# Synthetic Job\n/);
   });
 });
 
+describe('Unsupported job offers', () => {
+  for (const [label, url] of [
+    ['an unknown site', 'https://example.org/jobs/software-engineer/'],
+    ['a look-alike host', 'https://careers.cern.example.org/jobs/software-engineer/'],
+    ['the job list of a known site', `${CERN}/`],
+    ['another page of a known site', 'https://careers.cern/about/'],
+  ]) {
+    it(`exits with code 3, lists the known offers and fetches nothing for ${label}`, async () => {
+      const requestsBefore = requestedUrls.length;
+      const result = await runCli([url, '-o', 'out.md']);
+      assert.equal(result.code, 3);
+      assert.match(result.stderr, /Unsupported job offer URL/);
+      assert.match(result.stderr, /CERN: https:\/\/careers\.cern\/jobs\/<offer>\//);
+      assert.equal(requestedUrls.length, requestsBefore);
+      assert.equal(existsSync(join(workDir, 'out.md')), false);
+    });
+  }
+});
+
 describe('Failures', () => {
   for (const [label, args] of [
     ['no URL', []],
-    ['several URLs', ['https://example.org/a', 'https://example.org/b']],
+    ['several URLs', [`${CERN}/a/`, `${CERN}/b/`]],
     ['an invalid URL', ['not-a-url']],
-    ['a non-HTTP URL', ['ftp://example.org/job']],
-    ['an unknown option', ['https://example.org/a', '--nope']],
+    ['a non-HTTP URL', ['ftp://careers.cern/jobs/a/']],
+    ['an unknown option', [`${CERN}/a/`, '--nope']],
   ]) {
     it(`exits with code 2 and shows the usage for ${label}`, async () => {
       const result = await runCli(args);
       assert.equal(result.code, 2);
-      assert.match(result.stderr, /Usage: cern-job/);
+      assert.match(result.stderr, /Usage: job-offer/);
     });
   }
 
-  for (const [label, path, message] of [
-    ['an HTTP error', '/unknown/', /HTTP 404/],
-    ['a page that is not a job offer', '/not-a-job/', /not a CERN job offer/],
+  for (const [label, url, message] of [
+    ['an HTTP error', `${CERN}/unknown/`, /HTTP 404/],
+    ['a page that is not a job offer', `${CERN}/not-a-job/`, /not a CERN job offer/],
   ]) {
     it(`exits with code 1 and writes nothing for ${label}`, async () => {
-      const result = await runCli([`${baseUrl}${path}`, '-o', 'out.md']);
+      const result = await runCli([url, '-o', 'out.md']);
       assert.equal(result.code, 1);
       assert.match(result.stderr, message);
       assert.equal(existsSync(join(workDir, 'out.md')), false);
@@ -193,9 +238,10 @@ describe('Failures', () => {
 });
 
 describe('Help', () => {
-  it('prints the usage on stdout and exits with code 0', async () => {
+  it('prints the usage with the known offers on stdout and exits with code 0', async () => {
     const result = await runCli(['--help']);
     assert.equal(result.code, 0);
-    assert.match(result.stdout, /Usage: cern-job/);
+    assert.match(result.stdout, /Usage: job-offer/);
+    assert.match(result.stdout, /CERN: https:\/\/careers\.cern\/jobs\/<offer>\//);
   });
 });

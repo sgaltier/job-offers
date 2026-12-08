@@ -1,11 +1,11 @@
 {
-  "name": "cern-job-description",
+  "name": "job-offer",
   "version": "1.0.0",
-  "description": "Generate a Markdown file from a CERN job offer page",
+  "description": "Generate a Markdown file from a job offer page of a known site",
   "type": "module",
   "private": true,
   "bin": {
-    "cern-job": "cern-job.js"
+    "job-offer": "job-offer.js"
   },
   "scripts": {
     "test": "node --test"

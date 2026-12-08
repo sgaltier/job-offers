@@ -1,13 +1,23 @@
-# cern-job
+# job-offer
 
-Outil en ligne de commande qui crée un fichier Markdown à partir d'une offre d'emploi publiée sur [careers.cern](https://careers.cern/jobs/).
+Outil en ligne de commande qui crée un fichier Markdown à partir d'une offre d'emploi publiée sur un site connu.
 
-Le texte de l'offre est repris tel quel, donc dans la langue de la page (en général l'anglais).
+L'outil ne traite que les sites sur lesquels il a été entraîné au préalable. Pour chacun, un **profil de site** décrit l'adresse des offres et la manière d'en extraire le contenu. Si l'adresse donnée ne correspond à aucun profil, l'outil répond qu'il ne sait pas traiter ce type d'offre, sans télécharger la page.
+
+Le texte de l'offre est repris tel quel, donc dans la langue de la page.
+
+## Sites connus
+
+| Site | Adresse des offres | Détails |
+|---|---|---|
+| CERN | `https://careers.cern/jobs/<offre>/` | [Profil CERN](docs/sites/cern.md) |
+
+Pour entraîner l'outil sur un autre site, voir [Ajouter un site](docs/new-site.md).
 
 ## Prérequis
 
 - [Node.js](https://nodejs.org/) 20.18.1 ou plus récent
-- Un accès à `careers.cern`
+- Un accès aux sites des offres à traiter
 
 ## Installation
 
@@ -20,26 +30,35 @@ npm install
 ## Utilisation
 
 ```
-node cern-job.js <url> [options]
+node job-offer.js <url> [options]
 ```
 
 Par exemple, pour créer `planning-engineer.md` dans le dossier courant :
 
 ```
-node cern-job.js https://careers.cern/jobs/ep-atl-po-2026-200-ld-2/ -o planning-engineer.md
+node job-offer.js https://careers.cern/jobs/ep-atl-po-2026-200-ld-2/ -o planning-engineer.md
 ```
 
 | Option | Effet |
 |---|---|
 | `-o`, `--output <fichier>` | Fichier à créer (par défaut : `Job description.md`, dans le dossier courant) |
 | `-f`, `--force` | Écrase le fichier s'il existe déjà |
-| `-h`, `--help` | Affiche l'aide |
+| `-h`, `--help` | Affiche l'aide et la liste des offres connues |
 
 Sans `--force`, l'outil refuse d'écraser un fichier existant. Pensez donc à utiliser `-o` si vous traitez plusieurs offres.
 
+Avec une adresse inconnue, aucun fichier n'est créé :
+
+```
+> node job-offer.js https://www.example.org/jobs/123
+Error: Unsupported job offer URL: https://www.example.org/jobs/123
+This tool does not know how to process this type of offer. Known job offers:
+  CERN: https://careers.cern/jobs/<offer>/
+```
+
 ## Résultat
 
-Le fichier commence par le titre et les informations clés de l'offre :
+Le fichier commence par le titre et les informations clés de l'offre, suivis des sections propres au site. Pour une offre du CERN :
 
 ```markdown
 # Planning Engineer
@@ -57,8 +76,6 @@ As a Planning Engineer within the ATLAS Technical Coordination, ...
 - Develop and maintain the ATLAS installation schedules ...
 ```
 
-Viennent ensuite les sections `Your profile`, `Your skills` et `Conditions`.
-
 ## Tests
 
 ```
@@ -70,6 +87,8 @@ Les tests fonctionnent hors ligne.
 ## Documentation
 
 - [Guide d'utilisation](docs/usage.md) : commande globale, traitement de plusieurs offres, codes de sortie et résolution des erreurs
-- [Format du fichier généré](docs/output-format.md) : contenu de chaque section et règles de conversion
-- [Fonctionnement interne](docs/architecture.md) : organisation du code, sélecteurs HTML et marche à suivre si le site CERN change
+- [Format du fichier généré](docs/output-format.md) : structure commune à tous les sites et règles de conversion
+- [Fonctionnement interne](docs/architecture.md) : organisation du code, profils de site et choix de conception
+- [Ajouter un site](docs/new-site.md) : entraîner l'outil sur un nouveau site d'offres
 - [Tests](docs/testing.md) : contenu de la suite, fixtures et ajout de nouveaux cas
+- Profils de site : [CERN](docs/sites/cern.md)
