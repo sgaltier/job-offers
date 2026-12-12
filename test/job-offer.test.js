@@ -21,12 +21,14 @@ const REAL_PAGES = [
   ['ge', 'chef-service-relation-utilisateurs', 'https://www.ge.ch/offres-emploi-etat-geneve/liste-offres/2439'],
   ['ge', 'apprenti-agent-exploitation', 'https://www.ge.ch/offres-emploi-etat-geneve/liste-offres/634'],
   ['unitar', 'chief-ict-section', 'https://e-recruitment.unitar.org/vacancies/chief-information-and-communication-technology-section-p5-0'],
+  ['itu', 'software-engineer', 'https://jobs.itu.int/job/Geneva-Software-Engineer/1376462955/'],
 ].map(([site, name, url]) => ({ site, name, url, fixture: join(FIXTURES, site, name) }));
 
 const CERN = 'https://careers.cern/jobs';
 const GE = 'https://www.ge.ch/offres-emploi-etat-geneve/liste-offres';
 const UNITAR = 'https://e-recruitment.unitar.org/vacancies';
 const UNITAR_SIGN_IN = '/user/login';
+const ITU = 'https://jobs.itu.int/job';
 
 const COMPLETE_HEADER = `
   <h1 class="job-offer__title">Synthetic Job</h1>
@@ -130,6 +132,38 @@ const SYNTHETIC_PAGES = {
       </div></div>
     </div></article>`,
   [`${UNITAR}/signed-out`]: 'redirect',
+  [`${ITU}/Geneva-Synthetic-Officer/1/`]: `
+    <meta property="og:title" content="Synthetic Officer">
+    <div class="jobDisplayShell"><span class="jobdescription">
+      <p>INTERNATIONAL TELECOMMUNICATION UNION</p>
+      <p><em>ITU connects the world.</em></p>
+      <p><strong>Synthetic Officer</strong></p>
+      <p><strong>Vacancy notice no:</strong> 9999<br><strong>Sector:</strong> SB<br><strong>Department:</strong> Regional Offices</p>
+      <p><strong>Position number:</strong> [[positionNumber]]<br><strong>Application deadline (Midnight Geneva Time):</strong> 31 January 2030</p>
+      <p>ORGANIZATIONAL UNIT</p>
+      <p>The Synthetic Bureau (SB) does things.</p>
+      <div>
+        <div><div><h2>ORGANIZATIONAL CONTEXT</h2></div><div><p>The post is in the Example Data Division (EDD) of the Bureau.</p></div></div>
+        <div><div><h2>DUTIES AND RESPONSIBILITIES</h2></div><div><ul><li>Plan.</li><li>Report</li><li>Coordinate the following:</li><li>Review.</li></ul></div></div>
+        <div><div><h2>CORE COMPETENCIES</h2></div><div><p>Applying Expertise; Effective Communication; Results-Focused, and; Teamwork.</p></div></div>
+        <div><div><h2>FUNCTIONAL COMPETENCIES</h2></div><div><div>Analysis</div><div>Planning</div></div></div>
+        <div><div><h2>DUTIES AND RESPONSIBILITIES (continuation)</h2></div><div><p>Other duties.</p></div></div>
+        <div><div><h2>TECHNICAL COMPETENCIES</h2></div><div>
+          <p>Core skills (essential):</p><ul><li>Python.</li><li>SQL.</li></ul>
+          <p>The following would be an advantage:</p><ul><li>C++.</li></ul>
+        </div></div>
+        <div><div><h2>QUALIFICATIONS REQUIRED</h2></div><div>
+          <p><strong>Education: </strong></p><p>• Master degree.<br>• Or equivalent.</p>
+          <p><strong>Experience:</strong></p><p>Five years. A Doctorate counts. A Doctorate counts.</p>
+        </div></div>
+        <div><div><h2>BENEFITS AND ENTITLEMENTS</h2></div><div>
+          <p>Annual salary from <strong>$ 1,000</strong> + post adjustment <strong>$ 500</strong></p>
+          <p>See <a href="https://example.org/offer">What We Offer</a></p>
+        </div></div>
+      </div>
+      <p>INFORMATION ON RECRUITMENT PROCESS</p>
+      <p>Apply online.</p>
+    </span></div>`,
 };
 
 const requestedUrls = [];
@@ -328,6 +362,70 @@ describe('UNITAR layout', () => {
   });
 });
 
+describe('ITU layout', () => {
+  it('reads the fields, regroups the parts, renders subheadings and lists, and warns about the missing facts', async () => {
+    const result = await runCli([`${ITU}/Geneva-Synthetic-Officer/1/`, '-o', 'out.md']);
+    assert.equal(result.code, 0, result.stderr);
+    assert.match(result.stderr, /field "Position number" not found/);
+    assert.match(result.stderr, /field "Grade" not found/);
+    assert.match(result.stderr, /section "Duty Station" not found/);
+    assert.equal(
+      await readFile(join(workDir, 'out.md'), 'utf8'),
+      [
+        '# Synthetic Officer',
+        `> **Source :** [jobs.itu.int – ITU Careers, vacancy notice no. 9999](${ITU}/Geneva-Synthetic-Officer/1/)`,
+        [
+          '## At a glance',
+          '',
+          '| Item | Detail |',
+          '|---|---|',
+          '| **Organization** | International Telecommunication Union (ITU) |',
+          '| **Vacancy notice no.** | 9999 |',
+          '| **Sector** | SB (Synthetic Bureau) |',
+          '| **Department** | Regional Offices |',
+          '| **Division** | Example Data Division (EDD) |',
+          '| **Application deadline** | 31 January 2030 (Midnight Geneva Time) |',
+          '| **Annual salary** | From $ 1,000 + post adjustment $ 500 |',
+        ].join('\n'),
+        '---',
+        '## About ITU',
+        'ITU connects the world.',
+        '### Organizational Unit',
+        'The Synthetic Bureau (SB) does things.',
+        '### Organizational Context',
+        'The post is in the Example Data Division (EDD) of the Bureau.',
+        '---',
+        '## Duties and Responsibilities',
+        '- Plan;\n- Report;\n- Coordinate the following:\n- Review.',
+        'Other duties.',
+        '---',
+        '## Your profile',
+        '### Qualifications Required',
+        '#### Education',
+        '- Master degree;\n- Or equivalent.',
+        '#### Experience',
+        'Five years. A Doctorate counts.',
+        '### Core Competencies',
+        '- Applying Expertise;\n- Effective Communication;\n- Results-Focused;\n- Teamwork.',
+        '### Functional Competencies',
+        '- Analysis;\n- Planning.',
+        '### Technical Competencies',
+        '#### Core skills (essential)',
+        '- Python;\n- SQL.',
+        'The following would be an advantage:',
+        '- C++.',
+        '---',
+        '## Benefits and Entitlements',
+        'Annual salary from **$ 1,000** + post adjustment **$ 500**',
+        'See What We Offer',
+        '---',
+        '## Information on Recruitment Process',
+        'Apply online.\n',
+      ].join('\n\n'),
+    );
+  });
+});
+
 describe('Pages that require signing in', () => {
   it('sends the session cookie of the site', async () => {
     const result = await runCli([`${UNITAR}/synthetic`, '-o', 'out.md'], { UNITAR_COOKIE: 'SSESS1=abc' });
@@ -418,6 +516,8 @@ describe('Unsupported job offers', () => {
     ['a State of Geneva offer without "www."', 'https://ge.ch/offres-emploi-etat-geneve/liste-offres/2439'],
     ['the UNITAR job list', UNITAR],
     ['the UNITAR sign-in page', 'https://e-recruitment.unitar.org/user/login'],
+    ['the ITU job search', 'https://jobs.itu.int/search/'],
+    ['an ITU offer without its number', `${ITU}/Geneva-Software-Engineer/`],
   ]) {
     it(`exits with code 3, lists the known offers and fetches nothing for ${label}`, async () => {
       const requestsBefore = requestedUrls.length;
@@ -427,6 +527,7 @@ describe('Unsupported job offers', () => {
       assert.match(result.stderr, /CERN: https:\/\/careers\.cern\/jobs\/<offer>\//);
       assert.match(result.stderr, /State of Geneva: https:\/\/www\.ge\.ch\/offres-emploi-etat-geneve\/liste-offres\/<number>/);
       assert.match(result.stderr, /UNITAR: https:\/\/e-recruitment\.unitar\.org\/vacancies\/<vacancy>/);
+      assert.match(result.stderr, /ITU: https:\/\/jobs\.itu\.int\/job\/<title>\/<number>\//);
       assert.equal(requestedUrls.length, requestsBefore);
       assert.equal(existsSync(join(workDir, 'out.md')), false);
     });

@@ -35,10 +35,11 @@ node --test --test-name-pattern="refuses to overwrite"
 | `Rich text conversion` | Gras, italique, liens, entités HTML, espaces, listes, texte de `.content-more`, caractères `$&` |
 | `State of Geneva layout` | Tableau des informations clés avec barre verticale échappée, séparateurs, sous-titres, phrase en gras gardée comme texte, lignes et paragraphes, liens et gras réduits au texte, espaces de largeur nulle, lieu absent signalé |
 | `UNITAR layout` | Regroupement des paragraphes en sections, sous-titres issus du gras et des listes imbriquées, points-virgules des listes, définitions inchangées, italique retiré, guillemets droits, date et fuseau, diplômes multiples, grade et section absents signalés |
+| `ITU layout` | Informations clés lues dans les lignes « Libellé : valeur », note du libellé après la valeur, valeur fictive `[[…]]` ignorée, nom complet du secteur, division, salaire, regroupement des parties dans `About ITU` et `Your profile`, partie « (continuation) » réunie, sous-titres issus du gras et des libellés courts, listes issues des points-virgules, des lignes `div` et des sauts de ligne, puces `•`, points-virgules des listes, phrase répétée retirée, italique retiré, liens réduits au texte, champs et section absents signalés |
 | `Pages that require signing in` | Cookie de session envoyé au site concerné et à lui seul, renvoi vers la page de connexion (code 1, aucun fichier créé), `--html` sans aucun téléchargement, fichier `--html` absent |
 | `Missing page parts` | Éléments omis, un avertissement pour chacun, fichier quand même écrit |
 | `Output file` | Nom par défaut, refus d'écraser, `--force` |
-| `Unsupported job offers` | Site inconnu, hôte ressemblant, liste des offres d'un site connu, `ge.ch` sans `www.`, liste des offres et page de connexion UNITAR : code 3, offres connues listées, aucun téléchargement, aucun fichier |
+| `Unsupported job offers` | Site inconnu, hôte ressemblant, liste des offres d'un site connu, `ge.ch` sans `www.`, liste des offres et page de connexion UNITAR, recherche des offres ITU et offre ITU sans numéro : code 3, offres connues listées, aucun téléchargement, aucun fichier |
 | `Failures` | Arguments incorrects (code 2), erreur HTTP et page qui n'est pas une offre (code 1, aucun fichier créé) |
 | `Help` | Aide affichée avec les offres connues, code 0 |
 
@@ -48,7 +49,7 @@ Le dossier [`test/fixtures/`](../test/fixtures/) contient un sous-dossier par si
 
 La liste `REAL_PAGES` du fichier de test associe chaque fixture à son site et à l'adresse à laquelle elle est servie.
 
-Le contenu des fixtures de chaque site est décrit dans sa page de profil : [CERN](sites/cern.md#fixtures), [État de Genève](sites/ge.md#fixtures), [UNITAR](sites/unitar.md#fixtures).
+Le contenu des fixtures de chaque site est décrit dans sa page de profil : [CERN](sites/cern.md#fixtures), [État de Genève](sites/ge.md#fixtures), [UNITAR](sites/unitar.md#fixtures), [ITU](sites/itu.md#fixtures).
 
 Les autres cas, comme les pages incomplètes, utilisent de petites pages HTML écrites directement dans le fichier de test, avec des adresses de sites connus.
 

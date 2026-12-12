@@ -13,6 +13,7 @@ Le texte de l'offre est repris tel quel, donc dans la langue de la page.
 | CERN | `https://careers.cern/jobs/<offre>/` | [Profil CERN](docs/sites/cern.md) |
 | État de Genève | `https://www.ge.ch/offres-emploi-etat-geneve/liste-offres/<numéro>` | [Profil État de Genève](docs/sites/ge.md) |
 | UNITAR | `https://e-recruitment.unitar.org/vacancies/<offre>` | [Profil UNITAR](docs/sites/unitar.md). Connexion obligatoire |
+| ITU | `https://jobs.itu.int/job/<intitulé>/<numéro>/` | [Profil ITU](docs/sites/itu.md) |
 
 Pour entraîner l'outil sur un autre site, voir [Ajouter un site](docs/new-site.md).
 
@@ -61,6 +62,7 @@ This tool does not know how to process this type of offer. Known job offers:
   CERN: https://careers.cern/jobs/<offer>/
   State of Geneva: https://www.ge.ch/offres-emploi-etat-geneve/liste-offres/<number>
   UNITAR: https://e-recruitment.unitar.org/vacancies/<vacancy>
+  ITU: https://jobs.itu.int/job/<title>/<number>/
 ```
 
 ## Résultat
@@ -100,4 +102,4 @@ Les tests fonctionnent hors ligne.
 - [Fonctionnement interne](docs/architecture.md) : organisation du code, profils de site et choix de conception
 - [Ajouter un site](docs/new-site.md) : entraîner l'outil sur un nouveau site d'offres
 - [Tests](docs/testing.md) : contenu de la suite, fixtures et ajout de nouveaux cas
-- Profils de site : [CERN](docs/sites/cern.md), [État de Genève](docs/sites/ge.md), [UNITAR](docs/sites/unitar.md)
+- Profils de site : [CERN](docs/sites/cern.md), [État de Genève](docs/sites/ge.md), [UNITAR](docs/sites/unitar.md), [ITU](docs/sites/itu.md)
