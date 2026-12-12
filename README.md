@@ -12,6 +12,7 @@ Le texte de l'offre est repris tel quel, donc dans la langue de la page.
 |---|---|---|
 | CERN | `https://careers.cern/jobs/<offre>/` | [Profil CERN](docs/sites/cern.md) |
 | État de Genève | `https://www.ge.ch/offres-emploi-etat-geneve/liste-offres/<numéro>` | [Profil État de Genève](docs/sites/ge.md) |
+| UNITAR | `https://e-recruitment.unitar.org/vacancies/<offre>` | [Profil UNITAR](docs/sites/unitar.md). Connexion obligatoire |
 
 Pour entraîner l'outil sur un autre site, voir [Ajouter un site](docs/new-site.md).
 
@@ -44,9 +45,12 @@ node job-offer.js https://careers.cern/jobs/ep-atl-po-2026-200-ld-2/ -o planning
 |---|---|
 | `-o`, `--output <fichier>` | Fichier à créer (par défaut : `Job description.md`, dans le dossier courant) |
 | `-f`, `--force` | Écrase le fichier s'il existe déjà |
+| `--html <fichier>` | Lit la page dans un fichier enregistré depuis le navigateur au lieu de la télécharger, pour les sites qui exigent une connexion |
 | `-h`, `--help` | Affiche l'aide et la liste des offres connues |
 
 Sans `--force`, l'outil refuse d'écraser un fichier existant. Pensez donc à utiliser `-o` si vous traitez plusieurs offres.
+
+Les offres UNITAR ne sont visibles qu'une fois connecté : utilisez `--html`, ou la variable d'environnement `UNITAR_COOKIE`. Voir [Connexion obligatoire](docs/sites/unitar.md#connexion-obligatoire).
 
 Avec une adresse inconnue, aucun fichier n'est créé :
 
@@ -56,6 +60,7 @@ Error: Unsupported job offer URL: https://www.example.org/jobs/123
 This tool does not know how to process this type of offer. Known job offers:
   CERN: https://careers.cern/jobs/<offer>/
   State of Geneva: https://www.ge.ch/offres-emploi-etat-geneve/liste-offres/<number>
+  UNITAR: https://e-recruitment.unitar.org/vacancies/<vacancy>
 ```
 
 ## Résultat
@@ -95,4 +100,4 @@ Les tests fonctionnent hors ligne.
 - [Fonctionnement interne](docs/architecture.md) : organisation du code, profils de site et choix de conception
 - [Ajouter un site](docs/new-site.md) : entraîner l'outil sur un nouveau site d'offres
 - [Tests](docs/testing.md) : contenu de la suite, fixtures et ajout de nouveaux cas
-- Profils de site : [CERN](docs/sites/cern.md), [État de Genève](docs/sites/ge.md)
+- Profils de site : [CERN](docs/sites/cern.md), [État de Genève](docs/sites/ge.md), [UNITAR](docs/sites/unitar.md)

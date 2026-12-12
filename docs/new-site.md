@@ -25,6 +25,8 @@ Ouvrez chaque offre dans un navigateur et, avec l'inspecteur, repérez pour chaq
 
 Vérifiez dans le HTML téléchargé, et pas seulement à l'écran, que le contenu est bien présent : l'outil ne lance pas le JavaScript de la page. Un site dont les offres sont construites par JavaScript ne peut pas être traité tel quel.
 
+Si le téléchargement aboutit à une page de connexion, le site n'affiche ses offres qu'aux personnes connectées : donnez au profil une propriété `cookieEnv`, sur le modèle du [profil UNITAR](sites/unitar.md#connexion-obligatoire), et travaillez sur des pages enregistrées depuis le navigateur avec `--html`.
+
 Choisissez les intitulés des champs et des sections. Reprendre ceux du site rend le fichier plus facile à comparer avec la page.
 
 Si vous avez un exemple du fichier Markdown à obtenir, ajoutez-le comme fichier attendu à l'étape 6 : le test indique tout écart. Choisissez aussi la présentation (`layout`), voir [Fonctionnement interne](architecture.md#profil-de-site).

@@ -22,7 +22,7 @@ parseCommandLine  →  findSite  →  fetchPage  →  site.extract  →  renderO
 
 1. `parseCommandLine` valide les arguments et l'adresse. Une erreur à ce stade donne le code de sortie 2.
 2. `findSite` cherche le profil dont l'hôte et le chemin correspondent à l'adresse. Sans profil, le programme s'arrête avec le code 3, **avant tout accès au réseau**, et affiche les formats d'adresse connus.
-3. `fetchPage` télécharge la page, en suivant les redirections, avec un délai maximal de 30 secondes. Une réponse HTTP en erreur arrête le programme.
+3. `fetchPage` télécharge la page, en suivant les redirections, avec un délai maximal de 30 secondes. Une réponse HTTP en erreur arrête le programme. Pour un profil avec `cookieEnv`, le cookie de session est envoyé s'il est défini, et un renvoi vers une page que le profil n'accepte pas, en pratique la page de connexion, arrête le programme. Avec `--html`, la page est lue dans le fichier indiqué et rien n'est téléchargé.
 4. `site.extract` lit la page et renvoie les données de l'offre, sans mise en forme.
 5. `renderOffer` construit le Markdown et signale les éléments manquants.
 6. `main` écrit le fichier. Sans `--force`, l'écriture utilise le mode `wx`, qui échoue si le fichier existe : aucun contenu ne peut être écrasé par accident, même si le fichier apparaît juste avant l'écriture.
@@ -41,6 +41,7 @@ Un profil est un objet exporté par défaut par `sites/<site>.js` :
 | `hosts` | Noms d'hôte acceptés, comparés exactement (`www.` compris) |
 | `path` | Expression régulière que doit vérifier le chemin de l'adresse, sans les paramètres après `?` |
 | `layout` | Facultatif. Présentation du fichier, voir ci-dessous |
+| `cookieEnv` | Facultatif, pour un site qui n'affiche ses offres qu'aux personnes connectées. Nom de la variable d'environnement dont le contenu est envoyé comme en-tête `Cookie`, par exemple `UNITAR_COOKIE` |
 | `extract($, url)` | Reçoit la page chargée par cheerio et l'adresse demandée, et renvoie les données de l'offre |
 
 Une adresse est acceptée si son hôte figure dans `hosts` **et** si son chemin vérifie `path`. Le premier profil de `SITES` qui convient est retenu.
@@ -92,7 +93,8 @@ Dans [`lib/markdown.js`](../lib/markdown.js) :
 - **Reconnaissance par l'adresse seule :** le profil est choisi avant le téléchargement. Une adresse inconnue ne provoque donc aucun accès au réseau, et l'erreur est immédiate.
 - **Profils écrits en code :** chaque site a ses particularités, comme la section `Conditions` du CERN ou les blocs imbriqués des pages de l'État de Genève. Un profil en JavaScript peut les traiter, avec les fonctions partagées pour le reste.
 - **Titre manquant bloquant, autres éléments non :** sans titre, la page n'est probablement pas une offre et le programme s'arrête. Pour un autre élément manquant, un fichier partiel accompagné d'un avertissement reste utile.
-- **Aucun enregistrement local :** chaque exécution télécharge la page.
+- **Aucun enregistrement local :** chaque exécution télécharge la page, sauf avec `--html`.
+- **Sites avec connexion :** l'outil ne se connecte pas lui-même et ne manipule aucun mot de passe. La page enregistrée depuis le navigateur (`--html`) n'expose rien à l'outil. Le cookie de session n'est lu que dans l'environnement, jamais dans une option qui resterait dans l'historique des commandes, et n'est jamais affiché. Le cookie n'étant pas transmis lors d'un renvoi vers un autre site, il ne part que vers le site du profil.
 - **Tests sans code dédié dans le programme :** les tests chargent un module qui redirige les téléchargements vers un serveur local. Le programme reste inchangé et la reconnaissance des adresses est testée avec les vraies adresses. Voir [Tests](testing.md#fonctionnement).
 
 ## Si un site change

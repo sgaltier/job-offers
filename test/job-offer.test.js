@@ -20,10 +20,13 @@ const REAL_PAGES = [
   ['cern', 'short-term-internship', 'https://careers.cern/jobs/short-term-internship/'],
   ['ge', 'chef-service-relation-utilisateurs', 'https://www.ge.ch/offres-emploi-etat-geneve/liste-offres/2439'],
   ['ge', 'apprenti-agent-exploitation', 'https://www.ge.ch/offres-emploi-etat-geneve/liste-offres/634'],
+  ['unitar', 'chief-ict-section', 'https://e-recruitment.unitar.org/vacancies/chief-information-and-communication-technology-section-p5-0'],
 ].map(([site, name, url]) => ({ site, name, url, fixture: join(FIXTURES, site, name) }));
 
 const CERN = 'https://careers.cern/jobs';
 const GE = 'https://www.ge.ch/offres-emploi-etat-geneve/liste-offres';
+const UNITAR = 'https://e-recruitment.unitar.org/vacancies';
+const UNITAR_SIGN_IN = '/user/login';
 
 const COMPLETE_HEADER = `
   <h1 class="job-offer__title">Synthetic Job</h1>
@@ -90,13 +93,62 @@ const SYNTHETIC_PAGES = {
       <div><div>Auteur</div><div class="text-body-medium"><a href="/dept">Département,</a> <span>Office</span></div></div>
       <div><div>Mise à jour</div><div class="text-body-medium">2 janvier 2030</div></div>
     </aside>`,
+  [`${UNITAR}/synthetic`]: `
+    <div id="block-unitar-hr-page-title"><h1>Synthetic Consultant – NO-B</h1></div>
+    <article class="node node--type-vacancy"><div class="content">
+      <div class="vacancy-code"><span>C/2030/001</span></div>
+      <div class="tags">
+        <div class="field"><div class="field__label">Duty Station</div><div class="field__item">Home-based</div></div>
+        <div class="field"><div class="field__label">Deadline for submission of applications</div>
+          <div class="field__item"><time>31/01/2030</time></div><div class="field__label gmt-geneva-time"> GMT+1 (Geneva time) </div></div>
+        <div class="field"><div class="field__label">Qualification requirements</div>
+          <div class="field__items"><div class="field__item">Master</div><div class="field__item">PhD</div></div></div>
+      </div>
+      <div class="description"><div class="field--name-field-paragraphs">
+        <div class="paragraph paragraph--type--section-text">
+          <div class="field--name-field-description"><p>The Institute’s “mission”.</p></div>
+        </div>
+        <div class="paragraph paragraph--type--section-text">
+          <div class="field--name-field-name">Background:</div>
+          <div class="field--name-field-description"><p>&nbsp;</p><p>Context&nbsp;text.</p></div>
+        </div>
+        <div class="paragraph paragraph--type--section-text">
+          <div class="field--name-field-name">Accountabilities:</div>
+          <div class="field--name-field-description">
+            <ol><li><strong>Area</strong><ul><li>First duty.</li><li>Last duty.</li></ul></li></ol>
+          </div>
+        </div>
+        <div class="paragraph paragraph--type--section-text">
+          <div class="field--name-field-name">Competencies:</div>
+          <div class="field--name-field-description"><ul><li><strong>Vision:</strong> Sees far.</li><li><strong>Leadership:</strong> Leads.</li></ul></div>
+        </div>
+      </div></div>
+      <div class="requirements"><div class="card"><div class="card-header"> Minimum requirements </div>
+        <div class="card-body"><p><strong>Education</strong>:</p><ul><li>A degree.</li><li>A <em>certificate</em>.</li></ul></div></div></div>
+      <div class="field--name-field-how-to-apply"><div class="field__item">
+        <p><em>Apply online.</em></p><p>See the <a href="https://example.org/faq">FAQ</a>.</p>
+      </div></div>
+    </div></article>`,
+  [`${UNITAR}/signed-out`]: 'redirect',
 };
 
 const requestedUrls = [];
+const requestedCookies = [];
 
 const server = createServer((request, response) => {
   const url = request.headers['x-original-url'];
   requestedUrls.push(url);
+  requestedCookies.push(request.headers.cookie);
+  if (request.url.startsWith(UNITAR_SIGN_IN)) {
+    response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    response.end('<html><body><h1>Log in</h1></body></html>');
+    return;
+  }
+  if (SYNTHETIC_PAGES[url] === 'redirect') {
+    response.writeHead(302, { Location: `${UNITAR_SIGN_IN}?destination=${new URL(url).pathname}` });
+    response.end();
+    return;
+  }
   const realPage = REAL_PAGES.find((page) => page.url === url);
   const body = realPage ? readFileSync(`${realPage.fixture}.html`) : SYNTHETIC_PAGES[url];
   response.writeHead(body ? 200 : 404, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -107,12 +159,12 @@ let serverUrl;
 let workDir;
 const workDirs = [];
 
-function runCli(args) {
+function runCli(args, env = {}) {
   return new Promise((resolve) => {
     execFile(
       process.execPath,
       ['--import', LOCAL_FETCH, CLI, ...args],
-      { cwd: workDir, env: { ...process.env, TEST_SERVER_URL: serverUrl } },
+      { cwd: workDir, env: { ...process.env, UNITAR_COOKIE: '', ...env, TEST_SERVER_URL: serverUrl } },
       (error, stdout, stderr) => {
         resolve({ code: error ? error.code : 0, stdout, stderr });
       },
@@ -226,6 +278,94 @@ describe('State of Geneva layout', () => {
   });
 });
 
+describe('UNITAR layout', () => {
+  it('regroups the paragraphs, renders subheadings and lists, and warns about the missing facts', async () => {
+    const result = await runCli([`${UNITAR}/synthetic`, '-o', 'out.md']);
+    assert.equal(result.code, 0, result.stderr);
+    assert.match(result.stderr, /field "Grade" not found/);
+    assert.match(result.stderr, /field "Category of position" not found/);
+    assert.match(result.stderr, /section "Special Notice" not found/);
+    assert.equal(
+      await readFile(join(workDir, 'out.md'), 'utf8'),
+      [
+        '# Synthetic Consultant – NO-B',
+        `> **Source :** [e-recruitment.unitar.org – UNITAR e-recruitment, vacancy C/2030/001](${UNITAR}/synthetic)`,
+        [
+          '## At a glance',
+          '',
+          '| Item | Detail |',
+          '|---|---|',
+          '| **Vacancy number** | C/2030/001 |',
+          '| **Deadline for submission of applications** | 31/01/2030 (GMT+1, Geneva time) |',
+          '| **Qualification requirements** | Master, PhD |',
+          '| **Duty Station** | Home-based |',
+        ].join('\n'),
+        '---',
+        '## Description of the vacancy',
+        "The Institute's \"mission\".",
+        '### Background',
+        'Context text.',
+        '---',
+        '## Accountabilities',
+        '### Area',
+        '- First duty;\n- Last duty.',
+        '---',
+        '## Your profile',
+        '### Minimum requirements',
+        '#### Education',
+        '- A degree;\n- A *certificate*.',
+        '### Competencies',
+        '- **Vision:** Sees far.\n- **Leadership:** Leads.',
+        '---',
+        '## How to apply',
+        'Apply online.',
+        'See the [FAQ](https://example.org/faq).',
+        '---',
+        '## Duty Station',
+        'Home-based\n',
+      ].join('\n\n'),
+    );
+  });
+});
+
+describe('Pages that require signing in', () => {
+  it('sends the session cookie of the site', async () => {
+    const result = await runCli([`${UNITAR}/synthetic`, '-o', 'out.md'], { UNITAR_COOKIE: 'SSESS1=abc' });
+    assert.equal(result.code, 0, result.stderr);
+    assert.equal(requestedCookies.at(-1), 'SSESS1=abc');
+  });
+
+  it('sends no cookie to other sites', async () => {
+    const result = await runCli([`${CERN}/rich-text/`, '-o', 'out.md'], { UNITAR_COOKIE: 'SSESS1=abc' });
+    assert.equal(result.code, 0, result.stderr);
+    assert.equal(requestedCookies.at(-1), undefined);
+  });
+
+  it('exits with code 1 and writes nothing when redirected to the sign-in page', async () => {
+    const result = await runCli([`${UNITAR}/signed-out`, '-o', 'out.md']);
+    assert.equal(result.code, 1);
+    assert.match(result.stderr, /require signing in\. Set UNITAR_COOKIE .* use --html/);
+    assert.equal(existsSync(join(workDir, 'out.md')), false);
+  });
+
+  it('reads a page saved from the browser with --html, without downloading it', async () => {
+    const page = REAL_PAGES.find(({ site }) => site === 'unitar');
+    const requestsBefore = requestedUrls.length;
+    const result = await runCli([page.url, '--html', `${page.fixture}.html`, '-o', 'out.md']);
+    assert.equal(result.code, 0, result.stderr);
+    assert.equal(requestedUrls.length, requestsBefore);
+    const expected = (await readFile(`${page.fixture}.md`, 'utf8')).replace(/\r\n/g, '\n');
+    assert.equal(await readFile(join(workDir, 'out.md'), 'utf8'), expected);
+  });
+
+  it('exits with code 1 and writes nothing when the --html file is missing', async () => {
+    const result = await runCli([`${UNITAR}/synthetic`, '--html', 'missing.html', '-o', 'out.md']);
+    assert.equal(result.code, 1);
+    assert.match(result.stderr, /ENOENT/);
+    assert.equal(existsSync(join(workDir, 'out.md')), false);
+  });
+});
+
 describe('Missing page parts', () => {
   it('omits them, warns about each one and still writes the file', async () => {
     const result = await runCli([`${CERN}/missing-parts/`, '-o', 'out.md']);
@@ -276,6 +416,8 @@ describe('Unsupported job offers', () => {
     ['another page of a known site', 'https://careers.cern/about/'],
     ['the State of Geneva job list', GE],
     ['a State of Geneva offer without "www."', 'https://ge.ch/offres-emploi-etat-geneve/liste-offres/2439'],
+    ['the UNITAR job list', UNITAR],
+    ['the UNITAR sign-in page', 'https://e-recruitment.unitar.org/user/login'],
   ]) {
     it(`exits with code 3, lists the known offers and fetches nothing for ${label}`, async () => {
       const requestsBefore = requestedUrls.length;
@@ -284,6 +426,7 @@ describe('Unsupported job offers', () => {
       assert.match(result.stderr, /Unsupported job offer URL/);
       assert.match(result.stderr, /CERN: https:\/\/careers\.cern\/jobs\/<offer>\//);
       assert.match(result.stderr, /State of Geneva: https:\/\/www\.ge\.ch\/offres-emploi-etat-geneve\/liste-offres\/<number>/);
+      assert.match(result.stderr, /UNITAR: https:\/\/e-recruitment\.unitar\.org\/vacancies\/<vacancy>/);
       assert.equal(requestedUrls.length, requestsBefore);
       assert.equal(existsSync(join(workDir, 'out.md')), false);
     });

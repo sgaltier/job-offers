@@ -21,7 +21,8 @@ node --test --test-name-pattern="refuses to overwrite"
 [`test/job-offer.test.js`](../test/job-offer.test.js) lance le vrai programme comme le ferait un utilisateur, avec les vraies adresses des offres, par exemple `https://careers.cern/jobs/…` :
 
 - Le programme est lancé avec `node --import test/helpers/local-fetch.js`. Ce module, chargé avant le programme, redirige chaque téléchargement vers un serveur HTTP local et lui transmet l'adresse demandée dans l'en-tête `X-Original-Url`. Aucun accès à Internet n'est nécessaire, et le programme ne contient aucun code propre aux tests.
-- Le serveur local, sur un port libre choisi au démarrage, sert la page correspondant à l'adresse demandée, ou une erreur 404. Il enregistre aussi les adresses demandées, ce qui permet de vérifier qu'une offre non prise en charge n'est pas téléchargée.
+- Le serveur local, sur un port libre choisi au démarrage, sert la page correspondant à l'adresse demandée, ou une erreur 404. Il enregistre aussi les adresses demandées, ce qui permet de vérifier qu'une offre non prise en charge n'est pas téléchargée, et les cookies reçus. Pour simuler une session absente, il renvoie certaines adresses vers sa propre page `/user/login`.
+- La variable `UNITAR_COOKIE` de votre environnement n'est pas transmise au programme testé.
 - Chaque test s'exécute dans son propre dossier temporaire, supprimé à la fin.
 - Les vérifications portent sur le fichier créé, les messages et le code de sortie.
 
@@ -33,9 +34,11 @@ node --test --test-name-pattern="refuses to overwrite"
 | `Markdown generated from real job pages` | Le fichier généré est identique au fichier attendu, sans aucun avertissement |
 | `Rich text conversion` | Gras, italique, liens, entités HTML, espaces, listes, texte de `.content-more`, caractères `$&` |
 | `State of Geneva layout` | Tableau des informations clés avec barre verticale échappée, séparateurs, sous-titres, phrase en gras gardée comme texte, lignes et paragraphes, liens et gras réduits au texte, espaces de largeur nulle, lieu absent signalé |
+| `UNITAR layout` | Regroupement des paragraphes en sections, sous-titres issus du gras et des listes imbriquées, points-virgules des listes, définitions inchangées, italique retiré, guillemets droits, date et fuseau, diplômes multiples, grade et section absents signalés |
+| `Pages that require signing in` | Cookie de session envoyé au site concerné et à lui seul, renvoi vers la page de connexion (code 1, aucun fichier créé), `--html` sans aucun téléchargement, fichier `--html` absent |
 | `Missing page parts` | Éléments omis, un avertissement pour chacun, fichier quand même écrit |
 | `Output file` | Nom par défaut, refus d'écraser, `--force` |
-| `Unsupported job offers` | Site inconnu, hôte ressemblant, liste des offres d'un site connu, `ge.ch` sans `www.` : code 3, offres connues listées, aucun téléchargement, aucun fichier |
+| `Unsupported job offers` | Site inconnu, hôte ressemblant, liste des offres d'un site connu, `ge.ch` sans `www.`, liste des offres et page de connexion UNITAR : code 3, offres connues listées, aucun téléchargement, aucun fichier |
 | `Failures` | Arguments incorrects (code 2), erreur HTTP et page qui n'est pas une offre (code 1, aucun fichier créé) |
 | `Help` | Aide affichée avec les offres connues, code 0 |
 
@@ -45,7 +48,7 @@ Le dossier [`test/fixtures/`](../test/fixtures/) contient un sous-dossier par si
 
 La liste `REAL_PAGES` du fichier de test associe chaque fixture à son site et à l'adresse à laquelle elle est servie.
 
-Le contenu des fixtures de chaque site est décrit dans sa page de profil : [CERN](sites/cern.md#fixtures), [État de Genève](sites/ge.md#fixtures).
+Le contenu des fixtures de chaque site est décrit dans sa page de profil : [CERN](sites/cern.md#fixtures), [État de Genève](sites/ge.md#fixtures), [UNITAR](sites/unitar.md#fixtures).
 
 Les autres cas, comme les pages incomplètes, utilisent de petites pages HTML écrites directement dans le fichier de test, avec des adresses de sites connus.
 
@@ -59,6 +62,8 @@ Remplacez `<site>`, `<nom>` et `<url>` :
    node -e "fetch(process.argv[1]).then(r=>r.text()).then(t=>require('fs').writeFileSync(process.argv[2],t))" <url> test/fixtures/<site>/<nom>.html
    node job-offer.js <url> -o test/fixtures/<site>/<nom>.md
    ```
+
+   Pour un site qui exige une connexion, enregistrez plutôt la page depuis le navigateur, retirez-en les données du compte (menus, scripts, formulaires et leurs jetons), puis générez le fichier attendu avec `--html`.
 
 2. Relisez `test/fixtures/<site>/<nom>.md` en le comparant à la page. Ce fichier vient du programme lui-même : s'il contient une erreur, le test la validera. Si vous disposez du fichier attendu, rédigé indépendamment de l'outil, utilisez-le à la place.
 3. Ajoutez `['<site>', '<nom>', '<url>']` à la liste `REAL_PAGES` dans `test/job-offer.test.js`.
