@@ -21,8 +21,8 @@ parseCommandLine  →  findSite  →  fetchPage  →  site.extract  →  renderO
 ```
 
 1. `parseCommandLine` valide les arguments et l'adresse. Une erreur à ce stade donne le code de sortie 2.
-2. `findSite` cherche le profil dont l'hôte et le chemin correspondent à l'adresse. Sans profil, le programme s'arrête avec le code 3, **avant tout accès au réseau**, et affiche les formats d'adresse connus.
-3. `fetchPage` télécharge la page, en suivant les redirections, avec un délai maximal de 30 secondes. Une réponse HTTP en erreur arrête le programme. Pour un profil avec `cookieEnv`, le cookie de session est envoyé s'il est défini, et un renvoi vers une page que le profil n'accepte pas, en pratique la page de connexion, arrête le programme. Avec `--html`, la page est lue dans le fichier indiqué et rien n'est téléchargé.
+2. `findSite` cherche le profil dont l'hôte, le chemin et, s'il y a lieu, les paramètres correspondent à l'adresse. Sans profil, le programme s'arrête avec le code 3, **avant tout accès au réseau**, et affiche les formats d'adresse connus.
+3. `fetchPage` télécharge la page, à l'adresse donnée par `downloadUrl` si le profil en a un, en suivant les redirections, avec un délai maximal de 30 secondes. Une réponse HTTP en erreur arrête le programme. Pour un profil avec `cookieEnv`, le cookie de session est envoyé s'il est défini, et un renvoi vers une page que le profil n'accepte pas, en pratique la page de connexion, arrête le programme. Avec `--html`, la page est lue dans le fichier indiqué et rien n'est téléchargé.
 4. `site.extract` lit la page et renvoie les données de l'offre, sans mise en forme.
 5. `renderOffer` construit le Markdown et signale les éléments manquants.
 6. `main` écrit le fichier. Sans `--force`, l'écriture utilise le mode `wx`, qui échoue si le fichier existe : aucun contenu ne peut être écrasé par accident, même si le fichier apparaît juste avant l'écriture.
@@ -40,11 +40,13 @@ Un profil est un objet exporté par défaut par `sites/<site>.js` :
 | `urlFormat` | Format d'adresse affiché dans l'aide et dans le message d'offre non prise en charge |
 | `hosts` | Noms d'hôte acceptés, comparés exactement (`www.` compris) |
 | `path` | Expression régulière que doit vérifier le chemin de l'adresse, sans les paramètres après `?` |
+| `params` | Facultatif, pour un site qui identifie ses offres par un paramètre. Expression régulière que doit vérifier chaque paramètre nommé, par exemple `{ job: /^[\w-]+$/ }`. Un paramètre absent est vide. Les autres paramètres sont ignorés |
 | `layout` | Facultatif. Présentation du fichier, voir ci-dessous |
 | `cookieEnv` | Facultatif, pour un site qui n'affiche ses offres qu'aux personnes connectées. Nom de la variable d'environnement dont le contenu est envoyé comme en-tête `Cookie`, par exemple `UNITAR_COOKIE` |
+| `downloadUrl(url)` | Facultatif. Reçoit l'adresse demandée et renvoie celle à télécharger, par exemple avec un paramètre de fuseau horaire. Sans effet avec `--html` |
 | `extract($, url)` | Reçoit la page chargée par cheerio et l'adresse demandée, et renvoie les données de l'offre |
 
-Une adresse est acceptée si son hôte figure dans `hosts` **et** si son chemin vérifie `path`. Le premier profil de `SITES` qui convient est retenu.
+Une adresse est acceptée si son hôte figure dans `hosts`, si son chemin vérifie `path` **et** si ses paramètres vérifient `params`. Le premier profil de `SITES` qui convient est retenu.
 
 `extract` renvoie un objet de cette forme :
 
@@ -53,6 +55,7 @@ Une adresse est acceptée si son hôte figure dans `hosts` **et** si son chemin 
   title: 'Planning Engineer',
   intro: [],
   summary: [['Reference', 'EP-ATL-PO-2026-200-LD'], ['Location', 'Geneva, Switzerland']],
+  notes: [],
   sections: [
     { heading: "What you'll do", blocks: ['Paragraphe…', '- élément\n- élément'] },
     { heading: 'Your skills', items: ['Compétence…'] },
@@ -63,6 +66,7 @@ Une adresse est acceptée si son hôte figure dans `hosts` **et** si son chemin 
 - `title` : chaîne vide si le titre est introuvable.
 - `intro` : facultatif. Blocs Markdown placés tels quels sous le titre.
 - `summary` : paires `[libellé, valeur]`, dans l'ordre d'affichage. Une valeur vide ou `undefined` est omise avec un avertissement.
+- `notes` : facultatif. Blocs Markdown placés tels quels après les informations clés, avant le premier séparateur.
 - `sections` : `blocks` pour du texte libre (paragraphes et listes déjà convertis en Markdown), `items` pour une liste. Une section sans contenu est omise avec un avertissement.
 
 Sans `layout`, les informations clés forment une liste à puces et les parties sont séparées par une ligne vide. `layout` accepte deux propriétés :

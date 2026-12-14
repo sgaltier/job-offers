@@ -17,7 +17,7 @@ Comparez les adresses des offres et celles des autres pages du site (liste des o
 - `hosts` : chaque nom d'hôte utilisé par les offres, par exemple `['jobs.example.org']`. Ajoutez la variante en `www.` seulement si le site l'utilise.
 - `path` : une expression régulière sur le chemin, ancrée au début (`^`) et à la fin (`$`), par exemple `/^\/offres\/\d+\/?$/`.
 
-Le chemin ne comprend pas les paramètres après `?`. Un site qui identifie ses offres uniquement par un paramètre (`/job?id=123`) demande d'adapter `findSite` dans [`sites/index.js`](../sites/index.js).
+Le chemin ne comprend pas les paramètres après `?`. Pour un site qui identifie ses offres par un paramètre (`/job?id=123`), ajoutez `params`, par exemple `{ id: /^\d+$/ }`, sur le modèle du [profil WIPO](sites/wipo.md).
 
 ## 3. Repérer la structure des pages
 

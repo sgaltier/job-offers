@@ -36,10 +36,11 @@ node --test --test-name-pattern="refuses to overwrite"
 | `State of Geneva layout` | Tableau des informations clés avec barre verticale échappée, séparateurs, sous-titres, phrase en gras gardée comme texte, lignes et paragraphes, liens et gras réduits au texte, espaces de largeur nulle, lieu absent signalé |
 | `UNITAR layout` | Regroupement des paragraphes en sections, sous-titres issus du gras et des listes imbriquées, points-virgules des listes, définitions inchangées, italique retiré, guillemets droits, date et fuseau, diplômes multiples, grade et section absents signalés |
 | `ITU layout` | Informations clés lues dans les lignes « Libellé : valeur », note du libellé après la valeur, valeur fictive `[[…]]` ignorée, nom complet du secteur, division, salaire, regroupement des parties dans `About ITU` et `Your profile`, partie « (continuation) » réunie, sous-titres issus du gras et des libellés courts, listes issues des points-virgules, des lignes `div` et des sauts de ligne, puces `•`, points-virgules des listes, phrase répétée retirée, italique retiré, liens réduits au texte, champs et section absents signalés |
+| `WIPO layout` | Données de l'offre lues dans le script de la page, description décodée (`escape`), page téléchargée avec le fuseau de Genève, type de poste, sigle de la division, supérieur hiérarchique, avis en citation après les informations clés, regroupement des parties dans `Your profile`, compétences au niveau `###`, sous-titres issus du gras et de la lettre « a. », éléments « a. » et « 1. » en listes, libellés en gras dans les listes, lignes en liste sous `Your profile`, gras et italique retirés, liens gardés, tableau des salaires remis en ligne, `*` échappé, guillemets droits, partie `Observations` après la ligne de soulignés, champs absents signalés |
 | `Pages that require signing in` | Cookie de session envoyé au site concerné et à lui seul, renvoi vers la page de connexion (code 1, aucun fichier créé), `--html` sans aucun téléchargement, fichier `--html` absent |
 | `Missing page parts` | Éléments omis, un avertissement pour chacun, fichier quand même écrit |
 | `Output file` | Nom par défaut, refus d'écraser, `--force` |
-| `Unsupported job offers` | Site inconnu, hôte ressemblant, liste des offres d'un site connu, `ge.ch` sans `www.`, liste des offres et page de connexion UNITAR, recherche des offres ITU et offre ITU sans numéro : code 3, offres connues listées, aucun téléchargement, aucun fichier |
+| `Unsupported job offers` | Site inconnu, hôte ressemblant, liste des offres d'un site connu, `ge.ch` sans `www.`, liste des offres et page de connexion UNITAR, recherche des offres ITU et offre ITU sans numéro, liste des offres WIPO, offre WIPO sans numéro ou d'un autre espace carrière : code 3, offres connues listées, aucun téléchargement, aucun fichier |
 | `Failures` | Arguments incorrects (code 2), erreur HTTP et page qui n'est pas une offre (code 1, aucun fichier créé) |
 | `Help` | Aide affichée avec les offres connues, code 0 |
 
@@ -49,7 +50,7 @@ Le dossier [`test/fixtures/`](../test/fixtures/) contient un sous-dossier par si
 
 La liste `REAL_PAGES` du fichier de test associe chaque fixture à son site et à l'adresse à laquelle elle est servie.
 
-Le contenu des fixtures de chaque site est décrit dans sa page de profil : [CERN](sites/cern.md#fixtures), [État de Genève](sites/ge.md#fixtures), [UNITAR](sites/unitar.md#fixtures), [ITU](sites/itu.md#fixtures).
+Le contenu des fixtures de chaque site est décrit dans sa page de profil : [CERN](sites/cern.md#fixtures), [État de Genève](sites/ge.md#fixtures), [UNITAR](sites/unitar.md#fixtures), [ITU](sites/itu.md#fixtures), [WIPO](sites/wipo.md#fixtures).
 
 Les autres cas, comme les pages incomplètes, utilisent de petites pages HTML écrites directement dans le fichier de test, avec des adresses de sites connus.
 

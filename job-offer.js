@@ -40,9 +40,10 @@ async function fetchPage(url, site) {
   const headers = { 'User-Agent': 'job-offer-cli' };
   const cookie = site.cookieEnv && process.env[site.cookieEnv];
   if (cookie) headers.Cookie = cookie;
-  const response = await fetch(url, { headers, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+  const target = site.downloadUrl?.(url) ?? url;
+  const response = await fetch(target, { headers, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
   if (!response.ok) {
-    throw new Error(`Could not fetch ${url}: HTTP ${response.status}`);
+    throw new Error(`Could not fetch ${target}: HTTP ${response.status}`);
   }
   // Without a valid session, such sites redirect to their sign-in page.
   if (site.cookieEnv && response.redirected && findSite(response.url) !== site) {

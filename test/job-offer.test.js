@@ -22,13 +22,39 @@ const REAL_PAGES = [
   ['ge', 'apprenti-agent-exploitation', 'https://www.ge.ch/offres-emploi-etat-geneve/liste-offres/634'],
   ['unitar', 'chief-ict-section', 'https://e-recruitment.unitar.org/vacancies/chief-information-and-communication-technology-section-p5-0'],
   ['itu', 'software-engineer', 'https://jobs.itu.int/job/Geneva-Software-Engineer/1376462955/'],
-].map(([site, name, url]) => ({ site, name, url, fixture: join(FIXTURES, site, name) }));
+  ['wipo', 'senior-innovation-portfolio-manager', 'https://wipo.taleo.net/careersection/wp_2/jobdetail.ftl?job=26333-FT_LT'],
+].map(([site, name, url]) => ({
+  site,
+  name,
+  url,
+  // The URL the page is downloaded from, which some sites change.
+  downloadUrl: findSite(url)?.downloadUrl?.(url) ?? url,
+  fixture: join(FIXTURES, site, name),
+}));
 
 const CERN = 'https://careers.cern/jobs';
 const GE = 'https://www.ge.ch/offres-emploi-etat-geneve/liste-offres';
 const UNITAR = 'https://e-recruitment.unitar.org/vacancies';
 const UNITAR_SIGN_IN = '/user/login';
 const ITU = 'https://jobs.itu.int/job';
+const WIPO = 'https://wipo.taleo.net/careersection/wp_2/jobdetail.ftl';
+
+// A WIPO page: a script fills in the offer data, the description being encoded with escape().
+function taleoPage(fields) {
+  const quote = (text) => `'${text.replace(/'/g, "\\'")}'`;
+  return `<html><body><script>
+var _ftl = {
+ requisitionDescriptionInterface: {
+  descRequisition: {
+   _hlid: [${Object.keys(fields).map((key) => quote(`reqlistitem.${key}`)).join(',')}],
+  }
+ },
+ setup: function() {
+  api.fillList('requisitionDescriptionInterface', 'descRequisition', [${Object.values(fields).map(quote).join(',')}]);
+ }
+};
+</script></body></html>`;
+}
 
 const COMPLETE_HEADER = `
   <h1 class="job-offer__title">Synthetic Job</h1>
@@ -132,6 +158,46 @@ const SYNTHETIC_PAGES = {
       </div></div>
     </div></article>`,
   [`${UNITAR}/signed-out`]: 'redirect',
+  // Downloaded with the Geneva time zone, whatever the time zone of the URL.
+  [`${WIPO}?job=1&tzname=Europe%2FZurich`]: taleoPage({
+    title: "Synthetic Officer's Post",
+    contestnumber: '1',
+    G170205120713: 'Example Data Division, Bureau Department',
+    G20105120713: 'P2',
+    postingdate: '01-Jan-2030',
+    unpostingdate: '31-Jan-2030, 11:59:00 PM',
+    primarylocation: 'CH-Geneva',
+    description: `!*!${escape(`
+      <p><span><strong>IMPORTANT NOTICE</strong>: read this.</span></p>
+      <p>&nbsp;</p>
+      <p>This post is a temporary post.</p>
+      <div><p><strong>1. </strong><strong>Organizational Context</strong></p></div>
+      <p>a. <strong>Organizational Setting</strong></p>
+      <p>The post is in the Example Data Division (EDD). It works under the supervision of the Chief, Example Data Division.</p>
+      <div><p><strong>2.</strong> <strong>Duties</strong></p></div>
+      <p>The incumbent will:</p>
+      <p><span><strong>a.</strong></span><span> Planning &amp; Delivery: Plan the work.</span></p>
+      <p><strong>b.</strong> Report</p>
+      <div><p><strong>3. Requirements</strong></p></div>
+      <p><strong>Education (Essential)</strong></p>
+      <p>A degree.<br><br>Or <em>equivalent</em>.</p>
+      <p><strong>Language (Essential)</strong></p>
+      <p>English.</p>
+      <p><strong>Job Related Competencies (Essential)</strong></p>
+      <p>Analysis: Analyses things.<br>Planning: Plans them.</p>
+      <div><p><strong>4. Organizational Competencies</strong></p></div>
+      <p>1.   Communicating.</p>
+      <p>2.   Producing results.</p>
+      <div><p><b><strong>5. Inform</strong></b><b><strong>ation</strong></b></p></div>
+      <p><b><strong><u>Mobility:</u></strong></b> Staff may <strong>move</strong>.</p>
+      <p><strong><u>Annual salary</u>:</strong></p>
+      <div align="center"><table><tr><td><p><b>P2</b></p></td><td> </td></tr>
+        <tr><td>Annual salary</td><td>$1,000</td></tr><tr><td>Total Salary</td><td>$1,500</td></tr>
+        <tr><td colspan="2">Currency USD</td></tr></table></div>
+      <p>* See the <a href="https://example.org/rules">WIPO’s rules</a></p>
+      <p>____</p>
+      <p>Observation.</p>`)}`,
+  }),
   [`${ITU}/Geneva-Synthetic-Officer/1/`]: `
     <meta property="og:title" content="Synthetic Officer">
     <div class="jobDisplayShell"><span class="jobdescription">
@@ -183,7 +249,7 @@ const server = createServer((request, response) => {
     response.end();
     return;
   }
-  const realPage = REAL_PAGES.find((page) => page.url === url);
+  const realPage = REAL_PAGES.find((page) => page.downloadUrl === url);
   const body = realPage ? readFileSync(`${realPage.fixture}.html`) : SYNTHETIC_PAGES[url];
   response.writeHead(body ? 200 : 404, { 'Content-Type': 'text/html; charset=utf-8' });
   response.end(body ?? 'Not found');
@@ -426,6 +492,73 @@ describe('ITU layout', () => {
   });
 });
 
+describe('WIPO layout', () => {
+  it('reads the page data, regroups the parts, renders subheadings, lists and the salary table, and warns about the missing facts', async () => {
+    const result = await runCli([`${WIPO}?job=1&tz=GMT-05%3A00`, '-o', 'out.md']);
+    assert.equal(result.code, 0, result.stderr);
+    assert.equal(requestedUrls.at(-1), `${WIPO}?job=1&tzname=Europe%2FZurich`);
+    assert.match(result.stderr, /field "Contract duration" not found/);
+    assert.match(result.stderr, /field "Total annual salary" not found/);
+    assert.match(result.stderr, /field "Sector" not found/);
+    assert.equal(
+      await readFile(join(workDir, 'out.md'), 'utf8'),
+      [
+        "# Synthetic Officer's Post",
+        `> **Source :** [wipo.taleo.net – WIPO Staff Recruitment, vacancy 1](${WIPO}?job=1)`,
+        [
+          '## At a glance',
+          '',
+          '| Item | Detail |',
+          '|---|---|',
+          '| **Organization** | World Intellectual Property Organization (WIPO) |',
+          '| **Vacancy reference** | 1 |',
+          '| **Grade** | P2 |',
+          '| **Type of post** | Temporary post |',
+          '| **Publication date** | 01-Jan-2030 |',
+          '| **Application deadline** | 31-Jan-2030, 11:59:00 PM (Geneva time) |',
+          '| **Division** | Example Data Division (EDD) |',
+          '| **Department** | Bureau Department |',
+          '| **Reporting to** | Chief, Example Data Division |',
+          '| **Duty station** | CH-Geneva |',
+        ].join('\n'),
+        '> **Important notice:** read this.',
+        '---',
+        '## Organizational Context',
+        '### Organizational Setting',
+        'The post is in the Example Data Division (EDD). It works under the supervision of the Chief, Example Data Division.',
+        '---',
+        '## Duties',
+        'The incumbent will:',
+        '- **Planning & Delivery:** Plan the work;\n- Report.',
+        '---',
+        '## Your profile',
+        '### Requirements',
+        '#### Education (Essential)',
+        '- A degree;\n- Or equivalent.',
+        '#### Language (Essential)',
+        '- English.',
+        '### Job Related Competencies (Essential)',
+        '- **Analysis:** Analyses things;\n- **Planning:** Plans them.',
+        '### Organizational Competencies',
+        '1. Communicating.\n2. Producing results.',
+        '---',
+        '## Information',
+        '### Mobility',
+        'Staff may move.',
+        '### Annual Salary',
+        '| Grade | Annual salary | Total salary | Currency |\n|---|---|---|---|\n| P2 | $1,000 | $1,500 | USD |',
+        "\\* See the [WIPO's rules](https://example.org/rules)",
+        '---',
+        '## Observations',
+        'Observation.',
+        '---',
+        '## Duty Station',
+        'CH-Geneva\n',
+      ].join('\n\n'),
+    );
+  });
+});
+
 describe('Pages that require signing in', () => {
   it('sends the session cookie of the site', async () => {
     const result = await runCli([`${UNITAR}/synthetic`, '-o', 'out.md'], { UNITAR_COOKIE: 'SSESS1=abc' });
@@ -518,6 +651,9 @@ describe('Unsupported job offers', () => {
     ['the UNITAR sign-in page', 'https://e-recruitment.unitar.org/user/login'],
     ['the ITU job search', 'https://jobs.itu.int/search/'],
     ['an ITU offer without its number', `${ITU}/Geneva-Software-Engineer/`],
+    ['the WIPO job list', 'https://wipo.taleo.net/careersection/wp_2/jobsearch.ftl'],
+    ['a WIPO offer without its number', WIPO],
+    ['a WIPO offer of another career section', 'https://wipo.taleo.net/careersection/wp_1/jobdetail.ftl?job=26333-FT_LT'],
   ]) {
     it(`exits with code 3, lists the known offers and fetches nothing for ${label}`, async () => {
       const requestsBefore = requestedUrls.length;
@@ -528,6 +664,7 @@ describe('Unsupported job offers', () => {
       assert.match(result.stderr, /State of Geneva: https:\/\/www\.ge\.ch\/offres-emploi-etat-geneve\/liste-offres\/<number>/);
       assert.match(result.stderr, /UNITAR: https:\/\/e-recruitment\.unitar\.org\/vacancies\/<vacancy>/);
       assert.match(result.stderr, /ITU: https:\/\/jobs\.itu\.int\/job\/<title>\/<number>\//);
+      assert.match(result.stderr, /WIPO: https:\/\/wipo\.taleo\.net\/careersection\/wp_2\/jobdetail\.ftl\?job=<number>/);
       assert.equal(requestedUrls.length, requestsBefore);
       assert.equal(existsSync(join(workDir, 'out.md')), false);
     });
