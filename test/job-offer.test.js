@@ -22,6 +22,7 @@ const REAL_PAGES = [
   ['ge', 'apprenti-agent-exploitation', 'https://www.ge.ch/offres-emploi-etat-geneve/liste-offres/634'],
   ['unitar', 'chief-ict-section', 'https://e-recruitment.unitar.org/vacancies/chief-information-and-communication-technology-section-p5-0'],
   ['itu', 'software-engineer', 'https://jobs.itu.int/job/Geneva-Software-Engineer/1376462955/'],
+  ['icrc', 'ai-lead', 'https://careers.icrc.org/job/Geneva-%28GVA%29-AI-Lead-34575/1467663233/'],
   ['wipo', 'senior-innovation-portfolio-manager', 'https://wipo.taleo.net/careersection/wp_2/jobdetail.ftl?job=26333-FT_LT'],
 ].map(([site, name, url]) => ({
   site,
@@ -38,6 +39,7 @@ const UNITAR = 'https://e-recruitment.unitar.org/vacancies';
 const UNITAR_SIGN_IN = '/user/login';
 const ITU = 'https://jobs.itu.int/job';
 const WIPO = 'https://wipo.taleo.net/careersection/wp_2/jobdetail.ftl';
+const ICRC = 'https://careers.icrc.org/job';
 
 // A WIPO page: a script fills in the offer data, the description being encoded with escape().
 function taleoPage(fields) {
@@ -158,6 +160,30 @@ const SYNTHETIC_PAGES = {
       </div></div>
     </div></article>`,
   [`${UNITAR}/signed-out`]: 'redirect',
+  [`${ICRC}/Geneva-Synthetic-Delegate-99999/1/`]: `
+    <meta property="og:title" content="Synthetic Delegate">
+    <div class="jobDisplayShell">
+      <meta itemprop="streetAddress" content="Geneva (GVA), CH, 99999">
+      <div class="jobDisplay"><div class="jobColumnOne"><span class="jobdescription"><div>
+        <div><div><h2><b>What We Do</b></h2></div><div><p></p><p>We <strong>help</strong>. The <a href="/x">ICRC</a> launched the Synthetic (SYN) Reform Programme.</p></div></div>
+        <div><div><h2>Purpose of the Position</h2></div><div><p>The delegate reports to the Head of Unit.</p><p><span>first line</span><br><span>second line</span></p></div></div>
+        <div><div><h2>Main Duties</h2></div><div><p><strong>1. Plan</strong></p><ul><li>Plan.</li><li>Report</li></ul></div></div>
+        <div><div><h2>.</h2></div><div><p><strong>Please note: this is a long sentence in bold.</strong></p></div></div>
+        <div><div><h2>Desired Profile</h2></div><div><ul><li>A degree.</li></ul></div></div>
+        <div><div><h2>Additional information</h2></div><div>
+          <ul><li>Location : Geneva, Switzerland</li><li>Working rate: 80%</li><li><strong>Application deadline: 31 January 2030</strong></li>
+            <li>Gross Monthly Salary: CHF 5'000</li><li>Not a fact</li></ul>
+          <p>We value diversity.</p><p>Apply now!</p>
+        </div></div>
+        <div><div><h2>Our values</h2></div><div><p>Values, see this <a href="/values">page</a>.</p></div></div>
+      </div></span></div>
+      <div class="jobColumnTwo">
+        <div class="joblayouttoken"><span class="joblayouttoken-label">Location: </span><span>Geneva (GVA)</span></div>
+        <div class="joblayouttoken"><span class="joblayouttoken-label">Job Family: </span><span>Protection\uFFA0</span></div>
+        <div class="joblayouttoken"><h1><span class="joblayouttoken-label">Title: </span><span>Synthetic Delegate</span></h1></div>
+        <div class="cubeHowApply"><h4><strong>How to Apply?</strong></h4><p>Read the <a href="/pre">pre requisites</a></p></div>
+      </div></div>
+    </div>`,
   // Downloaded with the Geneva time zone, whatever the time zone of the URL.
   [`${WIPO}?job=1&tzname=Europe%2FZurich`]: taleoPage({
     title: "Synthetic Officer's Post",
@@ -559,6 +585,65 @@ describe('WIPO layout', () => {
   });
 });
 
+describe('ICRC layout', () => {
+  it('reads the side column and the facts, regroups the parts, renders subheadings and lists, and warns about the missing facts', async () => {
+    const result = await runCli([`${ICRC}/Geneva-Synthetic-Delegate-99999/1/`, '-o', 'out.md']);
+    assert.equal(result.code, 0, result.stderr);
+    for (const field of ['Type of contract', 'Length of assignment', 'Start date', 'Recruiter']) {
+      assert.match(result.stderr, new RegExp(`field "${field}" not found`));
+    }
+    assert.equal(
+      await readFile(join(workDir, 'out.md'), 'utf8'),
+      [
+        '# Synthetic Delegate',
+        `> **Source :** [careers.icrc.org – ICRC Careers, Synthetic Delegate (99999)](${ICRC}/Geneva-Synthetic-Delegate-99999/1/)`,
+        [
+          '## At a glance',
+          '',
+          '| Item | Detail |',
+          '|---|---|',
+          '| **Organization** | International Committee of the Red Cross (ICRC) |',
+          '| **Title** | Synthetic Delegate |',
+          '| **Job family** | Protection |',
+          '| **Programme** | Synthetic (SYN) Reform Programme |',
+          '| **Reporting to** | Head of Unit |',
+          '| **Activity rate** | 80% |',
+          '| **Application deadline** | 31 January 2030 |',
+          "| **Gross monthly salary** | CHF 5'000 |",
+          '| **Location** | Geneva (GVA), Switzerland |',
+        ].join('\n'),
+        '---',
+        '## What We Do',
+        'We **help**. The ICRC launched the Synthetic (SYN) Reform Programme.',
+        '### Purpose of the Position',
+        'The delegate reports to the Head of Unit.',
+        '- first line;\n- second line.',
+        '---',
+        '## Main Duties',
+        '### 1. Plan',
+        '- Plan;\n- Report.',
+        '**Please note: this is a long sentence in bold.**',
+        '---',
+        '## Your profile',
+        '### Desired Profile',
+        '- A degree.',
+        '---',
+        '## Our Values',
+        'Values, see this page.',
+        '- Not a fact.',
+        'We value diversity.',
+        '---',
+        '## How to Apply',
+        'Read the pre requisites',
+        'Apply now!',
+        '---',
+        '## Location',
+        'Geneva (GVA), Switzerland\n',
+      ].join('\n\n'),
+    );
+  });
+});
+
 describe('Pages that require signing in', () => {
   it('sends the session cookie of the site', async () => {
     const result = await runCli([`${UNITAR}/synthetic`, '-o', 'out.md'], { UNITAR_COOKIE: 'SSESS1=abc' });
@@ -651,6 +736,8 @@ describe('Unsupported job offers', () => {
     ['the UNITAR sign-in page', 'https://e-recruitment.unitar.org/user/login'],
     ['the ITU job search', 'https://jobs.itu.int/search/'],
     ['an ITU offer without its number', `${ITU}/Geneva-Software-Engineer/`],
+    ['the ICRC job list', 'https://careers.icrc.org/go/All-Jobs/3807301/'],
+    ['an ICRC offer without its number', `${ICRC}/Geneva-%28GVA%29-AI-Lead-34575/`],
     ['the WIPO job list', 'https://wipo.taleo.net/careersection/wp_2/jobsearch.ftl'],
     ['a WIPO offer without its number', WIPO],
     ['a WIPO offer of another career section', 'https://wipo.taleo.net/careersection/wp_1/jobdetail.ftl?job=26333-FT_LT'],
@@ -664,6 +751,7 @@ describe('Unsupported job offers', () => {
       assert.match(result.stderr, /State of Geneva: https:\/\/www\.ge\.ch\/offres-emploi-etat-geneve\/liste-offres\/<number>/);
       assert.match(result.stderr, /UNITAR: https:\/\/e-recruitment\.unitar\.org\/vacancies\/<vacancy>/);
       assert.match(result.stderr, /ITU: https:\/\/jobs\.itu\.int\/job\/<title>\/<number>\//);
+      assert.match(result.stderr, /ICRC: https:\/\/careers\.icrc\.org\/job\/<title>\/<number>\//);
       assert.match(result.stderr, /WIPO: https:\/\/wipo\.taleo\.net\/careersection\/wp_2\/jobdetail\.ftl\?job=<number>/);
       assert.equal(requestedUrls.length, requestsBefore);
       assert.equal(existsSync(join(workDir, 'out.md')), false);
