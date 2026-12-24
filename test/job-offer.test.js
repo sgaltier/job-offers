@@ -23,6 +23,7 @@ const REAL_PAGES = [
   ['unitar', 'chief-ict-section', 'https://e-recruitment.unitar.org/vacancies/chief-information-and-communication-technology-section-p5-0'],
   ['itu', 'software-engineer', 'https://jobs.itu.int/job/Geneva-Software-Engineer/1376462955/'],
   ['icrc', 'ai-lead', 'https://careers.icrc.org/job/Geneva-%28GVA%29-AI-Lead-34575/1467663233/'],
+  ['ilo', 'information-technology-manager', 'https://jobs.ilo.org/job/Information-Technology-Manager-P4/14032-en_GB'],
   ['wipo', 'senior-innovation-portfolio-manager', 'https://wipo.taleo.net/careersection/wp_2/jobdetail.ftl?job=26333-FT_LT'],
 ].map(([site, name, url]) => ({
   site,
@@ -40,6 +41,7 @@ const UNITAR_SIGN_IN = '/user/login';
 const ITU = 'https://jobs.itu.int/job';
 const WIPO = 'https://wipo.taleo.net/careersection/wp_2/jobdetail.ftl';
 const ICRC = 'https://careers.icrc.org/job';
+const ILO = 'https://jobs.ilo.org/job';
 
 // A WIPO page: a script fills in the offer data, the description being encoded with escape().
 function taleoPage(fields) {
@@ -183,6 +185,57 @@ const SYNTHETIC_PAGES = {
         <div class="joblayouttoken"><h1><span class="joblayouttoken-label">Title: </span><span>Synthetic Delegate</span></h1></div>
         <div class="cubeHowApply"><h4><strong>How to Apply?</strong></h4><p>Read the <a href="/pre">pre requisites</a></p></div>
       </div></div>
+    </div>`,
+  [`${ILO}/Synthetic-Officer/1/`]: `
+    <div class="jobDisplay">
+      <h1><span itemprop="title">Synthetic Officer - P3
+      </span></h1>
+      <span itemprop="description">
+        <p><strong>Grade:</strong> P3</p>
+        <p><strong>Vacancy no.: </strong>SYN/2030/01<br><strong>Publication date: <span>1 January 2030</span><br>Application deadline (midnight <span>local time</span>): <span>31 January 2030</span></strong></p>
+        <p><strong>Department:</strong> RO-Africa <br><strong>Location:</strong> Cairo</p>
+        <hr><p>&nbsp;</p>
+        <p>Filled by direct selection.</p>
+        <p>The following are eligible to apply:</p>
+        <ul><li>Internal candidates.</li><li>External candidates*</li></ul>
+        <p>*The recruitment process for this position is local.</p>
+        <p>The ILO values diversity. Write to <a href="mailto:jobs@example.org">jobs@example.org</a></p>
+        <p>*Conditions for external candidates: first step.</p>
+      </span>
+      <span itemprop="description"><div>
+        <div><div><h2><b>I. Introduction</b></h2></div><div><p>The post is located in the Policy and Data Branch. The officer reports directly to the Head of Unit and coordinates ISSA’s “work”.</p>
+          <p><strong>About the project</strong><br>The project has <strong>two</strong> goals:</p><ol><li>first goal; and</li></ol><ol><li>second goal</li></ol></div></div>
+        <div><div><h2>II. Main duties:</h2></div><div><p>1. Planning</p><p>Plan tools (e.g. Excel sheets). Report.</p><p>2. Other duties</p><p>Help.</p></div></div>
+        <div><div><h2>.</h2></div><div><p>Management:</p><p>3. Manage staff. Train them.</p><p>4. Manage funds.</p></div></div>
+        <div><div><h2>Required qualifications</h2></div><div></div></div>
+        <div><div><h2>Education</h2></div><div><p>A degree. A PhD is an asset.</p></div></div>
+        <div><div><h2>Experience</h2></div><div><p>Essential Experience:</p><ul><li>Three years. Abroad</li><li>Projects</li></ul></div></div>
+        <div><div><h2>Competencies</h2></div><div><p>Skill one<br>Skill two.<br>Skill three</p></div></div>
+        <div><div><h2>optional section (if needed)</h2></div><div><ul><li>Skill four</li></ul></div></div>
+        <div><div><h2></h2></div><div></div></div>
+      </div></span>
+      <span itemprop="description">
+        <p>The ILO has zero tolerance for sexual exploitation.<br>It may run a background verification.</p>
+        <p>We foster a diverse workplace.</p>
+        <p><strong>Conditions of employment</strong></p>
+        <p>For more information, please visit:</p><p><a href="https://example.org/c.pdf">https://example.org/c.pdf</a></p>
+        <p><strong>Important Information</strong></p><p>Read this.</p>
+        <p><strong>Other Information</strong></p><p>Read that.</p>
+        <p><strong>Recruitment process</strong></p>
+        <p>Apply on <a href="https://example.org/login?company=ILO">ILO People</a> or <a href="https://example.org/">ILO Jobs</a>.</p>
+        <p><strong>Fraud warning</strong></p><p>No fee.</p>
+        <p><strong>Disclaimer:</strong></p><ul><li>No promise</li></ul>
+      </span>
+    </div>`,
+  [`${ILO}/Synthetic-Manager/2-en_GB`]: `
+    <div class="jobDisplay">
+      <span itemprop="title">Synthetic Manager</span>
+      <span itemprop="description"><p><strong>Department:</strong> ISSA</p></span>
+      <span itemprop="description"><div>
+        <div><div><h2>Competencies</h2></div><div><ul><li><p>Technical competencies</p><ul><li>Skill one.</li><li>Skill two</li></ul>
+          <p>Behavioural competencies:</p><ul><li>Skill three</li></ul></li></ul></div></div>
+      </div></span>
+      <span itemprop="description"></span>
     </div>`,
   // Downloaded with the Geneva time zone, whatever the time zone of the URL.
   [`${WIPO}?job=1&tzname=Europe%2FZurich`]: taleoPage({
@@ -644,6 +697,123 @@ describe('ICRC layout', () => {
   });
 });
 
+describe('ILO layout', () => {
+  it('reads the facts, regroups the parts, renders subheadings and lists, and warns about the missing facts', async () => {
+    const result = await runCli([`${ILO}/Synthetic-Officer/1/`, '-o', 'out.md']);
+    assert.equal(result.code, 0, result.stderr);
+    for (const field of ['Job ID', 'Contract type', 'Contract duration', 'Organization Unit']) {
+      assert.match(result.stderr, new RegExp(`field "${field}" not found`));
+    }
+    assert.equal(
+      await readFile(join(workDir, 'out.md'), 'utf8'),
+      [
+        '# Synthetic Officer - P3',
+        `> **Source :** [jobs.ilo.org – ILO Jobs, vacancy no. SYN/2030/01](${ILO}/Synthetic-Officer/1/)`,
+        [
+          '## At a glance',
+          '',
+          '| Item | Detail |',
+          '|---|---|',
+          '| **Organization** | International Labour Organization (ILO) |',
+          '| **Vacancy no.** | SYN/2030/01 |',
+          '| **Grade** | P3 |',
+          '| **Publication date** | 1 January 2030 |',
+          '| **Application deadline** | 31 January 2030 (midnight local time) |',
+          '| **Department** | RO-Africa |',
+          '| **Branch** | Policy and Data Branch |',
+          '| **Reporting to** | Head of Unit |',
+          '| **Location** | Cairo |',
+        ].join('\n'),
+        '---',
+        '## Introduction',
+        `The post is located in the Policy and Data Branch. The officer reports directly to the Head of Unit and coordinates ISSA's "work".`,
+        '### About the project',
+        'The project has **two** goals:',
+        '- first goal;\n- second goal.',
+        '---',
+        '## Main duties',
+        '### 1. Planning',
+        '- Plan tools (e.g. Excel sheets);\n- Report.',
+        '### 2. Other duties',
+        '- Help.',
+        '### Management',
+        '3. Manage staff. Train them.',
+        '4. Manage funds.',
+        '---',
+        '## Your profile',
+        '### Required qualifications',
+        '#### Education',
+        '- A degree;\n- A PhD is an asset.',
+        '#### Experience',
+        '##### Essential Experience',
+        '- Three years. Abroad.\n- Projects.',
+        '### Competencies',
+        '- Skill one;\n- Skill two;\n- Skill three;\n- Skill four.',
+        '---',
+        '## Conditions of employment',
+        'For more information, please visit: [https://example.org/c.pdf](https://example.org/c.pdf)',
+        '### Nature of the appointment',
+        'Filled by direct selection.',
+        '\\*Conditions for external candidates: first step.',
+        '### Important Information',
+        'Read this.',
+        '### Other Information',
+        'Read that.',
+        '---',
+        '## Recruitment process',
+        '### Eligibility',
+        'The following are eligible to apply:',
+        '- Internal candidates;\n- External candidates\\*.',
+        '\\*The recruitment process for this position is local.',
+        'The ILO values diversity. Write to jobs@example.org.',
+        'We foster a diverse workplace.',
+        '### How to apply',
+        'Apply on ILO People or [ILO Jobs](https://example.org/).',
+        '### Background verification',
+        'The ILO has zero tolerance for sexual exploitation.',
+        'It may run a background verification.',
+        '### Fraud warning',
+        'No fee.',
+        '### Disclaimer',
+        '- No promise.',
+        '---',
+        '## Location',
+        'Cairo\n',
+      ].join('\n\n'),
+    );
+  });
+
+  it('names the organization hosted by the ILO, takes grouped competencies apart and warns about the missing sections', async () => {
+    const result = await runCli([`${ILO}/Synthetic-Manager/2-en_GB`, '-o', 'out.md']);
+    assert.equal(result.code, 0, result.stderr);
+    for (const field of ['Vacancy no.', 'Branch', 'Reporting to', 'Location']) {
+      assert.match(result.stderr, new RegExp(`field "${field}" not found`));
+    }
+    for (const section of ['Conditions of employment', 'Recruitment process', 'Location']) {
+      assert.match(result.stderr, new RegExp(`section "${section}" not found`));
+    }
+    const markdown = await readFile(join(workDir, 'out.md'), 'utf8');
+    assert.ok(markdown.includes(`[jobs.ilo.org – ILO Jobs](${ILO}/Synthetic-Manager/2-en_GB)`));
+    assert.ok(
+      markdown.includes(
+        '| **Organization** | International Labour Organization (ILO) – International Social Security Association (ISSA) |',
+      ),
+    );
+    assert.ok(
+      markdown.endsWith(
+        [
+          '## Your profile',
+          '### Technical competencies',
+          '- Skill one;\n- Skill two.',
+          '### Behavioural competencies',
+          '- Skill three.\n',
+        ].join('\n\n'),
+      ),
+      markdown,
+    );
+  });
+});
+
 describe('Pages that require signing in', () => {
   it('sends the session cookie of the site', async () => {
     const result = await runCli([`${UNITAR}/synthetic`, '-o', 'out.md'], { UNITAR_COOKIE: 'SSESS1=abc' });
@@ -738,6 +908,9 @@ describe('Unsupported job offers', () => {
     ['an ITU offer without its number', `${ITU}/Geneva-Software-Engineer/`],
     ['the ICRC job list', 'https://careers.icrc.org/go/All-Jobs/3807301/'],
     ['an ICRC offer without its number', `${ICRC}/Geneva-%28GVA%29-AI-Lead-34575/`],
+    ['the ILO job list', 'https://jobs.ilo.org/go/All-Jobs/2842101/'],
+    ['an ILO offer without its number', `${ILO}/Information-Technology-Manager-P4/`],
+    ['an ILO offer in French', `${ILO}/Responsable-des-technologies-de-l'information-P4/14032-fr_FR`],
     ['the WIPO job list', 'https://wipo.taleo.net/careersection/wp_2/jobsearch.ftl'],
     ['a WIPO offer without its number', WIPO],
     ['a WIPO offer of another career section', 'https://wipo.taleo.net/careersection/wp_1/jobdetail.ftl?job=26333-FT_LT'],
@@ -752,6 +925,7 @@ describe('Unsupported job offers', () => {
       assert.match(result.stderr, /UNITAR: https:\/\/e-recruitment\.unitar\.org\/vacancies\/<vacancy>/);
       assert.match(result.stderr, /ITU: https:\/\/jobs\.itu\.int\/job\/<title>\/<number>\//);
       assert.match(result.stderr, /ICRC: https:\/\/careers\.icrc\.org\/job\/<title>\/<number>\//);
+      assert.match(result.stderr, /ILO: https:\/\/jobs\.ilo\.org\/job\/<title>\/<number>-en_GB/);
       assert.match(result.stderr, /WIPO: https:\/\/wipo\.taleo\.net\/careersection\/wp_2\/jobdetail\.ftl\?job=<number>/);
       assert.equal(requestedUrls.length, requestsBefore);
       assert.equal(existsSync(join(workDir, 'out.md')), false);

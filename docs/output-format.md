@@ -43,6 +43,7 @@ Les champs et les sections propres à chaque site sont décrits dans sa page de 
 - [ITU](sites/itu.md#format-du-fichier)
 - [WIPO](sites/wipo.md#format-du-fichier)
 - [ICRC](sites/icrc.md#format-du-fichier)
+- [ILO](sites/ilo.md#format-du-fichier)
 
 Le fichier est encodé en UTF-8, avec des fins de ligne LF.
 
